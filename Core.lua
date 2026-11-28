@@ -435,7 +435,7 @@ function A:RefreshKnown()
     for id in pairs(ids) do
         if self.QueryPartyProgress then self:QueryPartyProgress(id,true)
         else
-            local ok,data=pcall(C_TooltipInfo.GetQuestPartyProgress,id,false,true)
+            local ok,data=pcall(C_TooltipInfo.GetQuestPartyProgress,id)
             if ok then self:Consume(data,id) end
         end
     end
