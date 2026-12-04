@@ -4,8 +4,9 @@ Checkpoint: December 3, 2026 (America/Chicago). Branch: `alpha-gamepad-integrati
 Base: stable 1.2.0, commit `939dd87d598e0a7ce04a59a068e7b7104ed68c4b`.
 Runtime behavior is private gamepad test4; version/report labels are corrected for this alpha.
 This checkpoint does not merge the separate 1.2.1-beta2 quest-progress changes.
-No release tag is requested. The existing auto-tag workflow only handles branches named
-`main`, `beta`, or `alpha`; this dedicated branch does not match those triggers.
+The user subsequently requested CurseForge alpha publication. The reviewed checkpoint is
+also promoted to the existing `alpha` branch so its regression/auto-tag workflow can
+create `1.2.1-alpha1` for the configured CurseForge webhook. Stable remains unchanged.
 
 ## Installation and ownership
 
@@ -101,4 +102,4 @@ Keep this alpha separate from stable. Verify Questie combat and the original con
 wheel reproduction with restored native functionality; cover the high-priority aura/native
 paths above and collect a focused log if a fault returns. Reconcile this branch with the
 existing beta line intentionally before choosing a release version. No stable promotion
-or CurseForge release is implied by this checkpoint.
+is implied by this checkpoint. CurseForge publication is alpha only.
