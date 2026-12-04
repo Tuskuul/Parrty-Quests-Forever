@@ -1,0 +1,4 @@
+ALPHA GAMEPAD INTEGRATION REVIEW
+Based on private test4 and stable 1.2.0. See docs/GAMEPAD-INTEGRATION-QA.md.
+Companion snapshots are in qa/companions; install only one companion alongside the host.
+No release tag or CurseForge publication is part of this checkpoint.

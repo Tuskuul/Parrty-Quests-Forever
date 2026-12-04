@@ -1,0 +1,4 @@
+1.2.1-alpha1 - Gamepad integration investigation
+Disable the native Maw aura global workaround, report native call failures accurately, and remove combat state-driver native-frame reparenting.
+Includes repository-only Questie/Questline companion snapshots and regression/QA records.
+Baseline works on the author install; Mew reports Questline combat without issues. Further gamepad, aura and Questie combat testing remains open.

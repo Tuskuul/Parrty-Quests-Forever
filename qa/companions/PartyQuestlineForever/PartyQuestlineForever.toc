@@ -1,0 +1,9 @@
+## Interface: 16001
+## Title: Party Questline Forever
+## Notes: Adds a Party Quests view inside Questline using Party Quests Forever's quest engine.
+## Author: Wolfie
+## Version: 0.1.1-alpha1
+## Dependencies: SimplyPartyQuests, Questline
+## SavedVariables: PartyQuestlineForeverDB
+## X-License: GPL-3.0-only
+Core.lua

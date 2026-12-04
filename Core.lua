@@ -124,24 +124,28 @@ function A:NativeCombatControlsAllowed()
     return not (self.QuestieLoaded and self:QuestieLoaded())
         and not (self.trackerTabs and self.trackerTabs.active)
 end
--- Native Lua methods must enter through the client's call barrier. Calling
--- them directly from addon execution can taint the fields their layouts write.
--- Callers enforce UI ownership; compatibility cleanup may release an old layout.
--- This does not grant combat permission or repair already-tainted native state.
+-- Native Lua methods run with the addon's existing taint. No call wrapper
+-- grants trust. Validate ownership/lockdown and report raised errors honestly.
+A.nativeCallDiagnostics={calls=0,failures=0}
 function A:CallNativeTrackerMethod(frame,method,...)
     if InCombatLockdown and InCombatLockdown() then return false,"native layout deferred during combat" end
     if not frame or secret(frame) then return false,"native tracker unavailable" end
     local fn=frame[method]
     if type(fn)~="function" then return false,"native method unavailable: "..method end
-    if type(securecallfunction)~="function" then return false,"secure native call unavailable" end
     if type(issecurevariable)=="function" then
         local ok,clean=pcall(issecurevariable,frame,method)
         if not ok or clean~=true then return false,"native method replaced or tainted: "..method end
     end
-    -- Pass the native function itself, never an addon closure which would
-    -- reintroduce addon execution before the native call.
-    local ok,err=pcall(securecallfunction,fn,frame,...)
-    if not ok then return false,public(err,"string") and err:sub(1,180) or "native call failed" end
+    local state=self.nativeCallDiagnostics
+    state.calls=state.calls+1;state.lastMethod=method
+    -- pcall preserves a raised failure status. securecallfunction can consume
+    -- inner errors and does not make addon execution secure.
+    local ok,err=pcall(fn,frame,...)
+    if not ok then
+        state.failures=state.failures+1
+        state.lastError=public(err,"string") and err:sub(1,180) or "native call failed"
+        return false,state.lastError
+    end
     return true
 end
 function A:Changed()
