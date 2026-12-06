@@ -1,0 +1,15 @@
+## Interface: 16001
+## Title: Party Questie Forever
+## IconTexture: Interface\AddOns\PartyQuestieForever\Assets\Icon
+## Notes: Optional Questie tracker tabs for Party Quests Forever. Requires both addons.
+## Author: Wolfie
+## Version: 0.1.1-alpha1
+## Dependencies: SimplyPartyQuests, Questie
+## SavedVariables: PartyQuestieForeverDB
+## X-PQF-MinVersion: 1.2.0
+## X-PQF-TestedVersions: 1.2.0, 1.2.1-beta2
+## X-License: GPL-3.0-only
+Bootstrap.lua
+TrackerTabs.lua
+QuestieTabs.lua
+Settings.lua

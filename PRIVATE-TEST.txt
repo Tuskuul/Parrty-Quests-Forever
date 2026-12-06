@@ -1,0 +1,4 @@
+BETA GAMEPAD INTEGRATION REVIEW
+1.2.1-beta3 combines the tested alpha1 and all previous 1.2.1 beta changes.
+See docs/GAMEPAD-INTEGRATION-QA.md for live evidence and outstanding checks.
+Companion snapshots are repository-only; use only one enabled tracker companion.
