@@ -1,8 +1,9 @@
 package-as: SimplyPartyQuests
-manual-changelog: docs/RELEASE-1.2.0.txt
+manual-changelog: docs/RELEASE-1.2.1.txt
 ignore:
     - tests
     - run_checks.py
     - tools
     - docs/artwork
     - docs/project-icon.png
+    - qa

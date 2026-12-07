@@ -1,0 +1,10 @@
+Party Questie Forever 0.1.0
+
+- Initial release for WoW Forever.
+- Switch between Objectives and Party Quests tabs within Questie's tracker area.
+- Choose Tabbed or Side by Side in the companion's AddOns settings.
+- Match Questie's backdrop, border, opacity and tracker scale.
+- Keep both tabs available while solo and queue tab or layout changes during combat.
+
+Requires Party Quests Forever 1.2.0 or later and Questie. Install alongside both addons.
+Compatibility checks passed against PQF 1.2.0 and 1.2.1-beta2; initial in-game tab appearance confirmed.

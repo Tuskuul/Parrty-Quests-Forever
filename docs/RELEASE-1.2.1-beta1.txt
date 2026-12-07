@@ -1,0 +1,3 @@
+Party Quests Forever 1.2.1-beta1
+
+Shared quests now pick up existing party objective counts automatically through the native quest progress API. Confirmed zero counts display as progress.

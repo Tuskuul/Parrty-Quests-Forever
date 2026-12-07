@@ -1,3 +1,31 @@
+Party Quests Forever 1.2.1
+
+Quest sharing now shows a compact Missing line naming party members who do not have each quest in their current synced logs. Hover for full names; updates preserve your selections.
+Improved gamepad compatibility by leaving Blizzard's native aura function untouched and reporting native tracker failures accurately.
+Fixed the Invalid frame handle error when entering combat in Tabbed mode.
+Shared quests retrieve existing party objective counts through the native progress API, including confirmed zero counts.
+Includes the tested Blizzard, Questie and Questline integration fixes. Companion addons remain separate installs.
+
+Party Quests Forever 1.2.1-beta4
+
+The quest-sharing list now shows a compact Missing line beneath each quest, naming party members who do not have it in their current synced logs. Hover for full names. Status updates preserve selections, and stale or offline logs do not count as missing.
+
+Party Quests Forever 1.2.1-beta3
+
+Promoted the gamepad-tested alpha fixes to beta, retaining all changes from beta1 and beta2.
+Removed the native Maw aura function override and improved native tracker error reporting.
+Includes the combat Invalid frame handle fix and automatic shared quest objective-count queries.
+Verified baseline tracker behavior across Blizzard, Questie and Questline; controller testing has been successful, including reported Questline combat use.
+Questie and Questline companions remain separate addons. Further combat and aura regression testing continues.
+
+Party Quests Forever 1.2.1-beta2
+
+Fixed an Invalid frame handle Lua error when entering combat in Tabbed tracker mode. Verified in WoW Forever with combat auto-hide enabled and disabled.
+
+Party Quests Forever 1.2.1-beta1
+
+Shared quests now pick up existing party objective counts automatically through the native quest progress API. Confirmed zero counts display as progress.
+
 Party Quests Forever 1.2.0
 
 Added a Party members section with two-stage Collapse all, Expand and Expand all controls. Shared quests keep their own expansion state.

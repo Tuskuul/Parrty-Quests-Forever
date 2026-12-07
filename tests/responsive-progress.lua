@@ -50,7 +50,11 @@ local A=addon();assert(loadfile('LiveProgress.lua'))('SimplyPartyQuests',A)
 A.members.friend={guid='friend',unit='party1',quests={[101]={id=101,objectives={}}}}
 A.partyQueryCache[101]={at=now,empty=3};A.own={}
 local queries=0
-C_TooltipInfo={GetQuestPartyProgress=function() queries=queries+1;return {dataInstanceID=9,lines={}} end}
+C_TooltipInfo={GetQuestPartyProgress=function(...)
+    assert(select('#',...)==1 and (...)==101,'party progress must use the bare quest ID')
+    queries=queries+1
+    return {dataInstanceID=9,lines={}}
+end}
 now=now+1;A:QueryPartyProgress(101);assert(queries==0)
 A.liveTriggerContext='UNIT_QUEST_LOG_CHANGED';A:QueryPartyProgress(101);assert(queries==1,'fresh signal obeyed empty backoff')
 A.liveTriggerContext=nil
@@ -73,4 +77,13 @@ assert(A:IsQuestReady(A.members.friend.quests[101]),'all-step native completion 
 native.lines[2].completed=false
 A:RecordLiveData('party-progress',native,101)
 assert(A.members.friend.quests[101].objectives[1].finished==false and not A:IsQuestReady(A.members.friend.quests[101]),'native incomplete flag ignored')
+-- The bare getter can include the observer. Their progress stays separate.
+A:RecordLiveData('party-progress',{lines={
+    {type=9,guid='observer',leftText='Observer'},
+    {type=8,leftText='4/6 Scavenger Paw',numFulfilled=4,numRequired=6},
+    {type=9,guid='friend',leftText='Friend'},
+    {type=8,leftText='0/6 Scavenger Paw',numFulfilled=0,numRequired=6},
+}},101)
+local objectives=A.members.friend.quests[101].objectives
+assert(#objectives==2 and objectives[2].done==0 and objectives[2].total==6,'confirmed party zero was lost or mixed with observer progress')
 print('PASS: fast atomic quest deltas, removal, stale-delta rejection, legacy full sync, unchanged suppression, multipart pacing, urgent native polling and bounded cache-resolution retries')

@@ -235,7 +235,8 @@ function A:QueryPartyProgress(id,force)
         self.liveStats.skipped=(self.liveStats.skipped or 0)+1;return 0
     end
     self.partyQueryCache[id]=cache or {empty=0};self.partyQueryCache[id].at=now
-    if C_TooltipInfo then return self:LiveQuery("party-progress",C_TooltipInfo.GetQuestPartyProgress,id,id,false,true) end
+    -- Match the native tracker call. Explicit flags can hide shared progress.
+    if C_TooltipInfo then return self:LiveQuery("party-progress",C_TooltipInfo.GetQuestPartyProgress,id,id) end
 end
 -- Cache-resolution notifications are hints to re-query, never quest credit.
 function A:TooltipDataUpdated(instance)
@@ -392,7 +393,7 @@ function A:DiagnosticReport()
     local ownIDs={}
     for id in pairs(self.own) do ownIDs[#ownIDs+1]=id end
     table.sort(ownIDs)
-    return table.concat({"Party Quests Forever 1.2.0", "Client: "..build,
+    return table.concat({"Party Quests Forever 1.2.1", "Client: "..build,
         self:QuestLogChatCompatibilitySummary(),
         self:BattleNetQuestLogSummary(),
         self:QuestLogTransferReport(),

@@ -9,6 +9,10 @@ Choose a Blizzard-styled tracker sidebar or a separate resizable window, combine
 
 ## Current build
 
+**1.2.1** adds missing-party-member names to the quest-sharing list, improves gamepad compatibility, fixes combat tracker handles, and retrieves existing shared objective counts through native progress queries. Status lines update without clearing selections. Questie and Questline companions remain separate addons.
+
+Previous **1.2.0** changes:
+
 **1.2.0** adds a separate **Party members** section and compact controls. **Collapse all** first closes individual logs; a second click hides names into a slim count bar. **Expand** restores names with logs closed. **Expand all** restores names and expands their logs, quest details and own-progress rows. Shared quests retain their own expansion states. Share, Refresh and Settings use matching framed buttons.
 
 A complete bundled-category audit restored 257 skipped class/profession/other sort assignments, including the Paladin quests Making Repairs and Diplomatic Incident. Live category values of zero now fall back to bundled data. This release also provides the small plugin API required by the separately installed Party Questie Forever companion; the companion is not included in the normal addon.

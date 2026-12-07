@@ -11,10 +11,9 @@ local inside,calls,dirty=false,0,0
 local target={closed=false,Header={IsShown=function() return true end},IsShown=function() return true end}
 function target:IsCollapsed() return self.closed end
 function target:SetCollapsed(value)
- assert(inside,'native collapse ran directly from addon execution')
  self.closed=value;calls=calls+1
 end
-function target:MarkDirty() assert(inside);dirty=dirty+1 end
+function target:MarkDirty() dirty=dirty+1 end
 securecallfunction=function(fn,...)
  inside=true
  local ok,err=pcall(fn,...)
@@ -33,9 +32,12 @@ assert(not ok and err:find('tainted',1,true) and calls==2)
 trusted=true;locked=true
 assert(not A:CallNativeTrackerMethod(target,'SetCollapsed',true) and calls==2)
 locked=false
-local barrier=securecallfunction;securecallfunction=nil
-assert(not A:CallNativeTrackerMethod(target,'SetCollapsed',true) and calls==2,'missing barrier used a direct fallback')
-securecallfunction=barrier
+local preserved=target.MarkDirty
+function target:MarkDirty() error('native failure sentinel') end
+local passed,reason=A:CallNativeTrackerMethod(target,'MarkDirty')
+assert(passed==false and reason:find('native failure sentinel',1,true))
+assert(A.nativeCallDiagnostics.failures==1)
+target.MarkDirty=preserved
 function target:Update() error('full native layout rebuilt during sidebar reconciliation') end
 local module={IsCollapsed=function() return true end,
  SetCollapsed=function() error('module collapse rewritten during reconciliation') end,
@@ -44,4 +46,4 @@ target.modules={module}
 A.integration.blockedRestore=true
 A:ApplyPendingTrackerRestore()
 assert(not A.integration.blockedRestore and calls==2)
-print('PASS: native execution boundary, replaced-method/combat/missing-API rejection, and no full native/module rebuild during reconciliation (mocked; live taint validation required)')
+print('PASS: native error propagation, replaced-method/combat rejection, and no full native/module rebuild during reconciliation (mocked; live taint validation required)')

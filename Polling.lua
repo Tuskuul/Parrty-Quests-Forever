@@ -249,7 +249,7 @@ function A:PollTick()
                 self:PopulateRequirements(q)
                 if self.QueryPartyProgress then self:QueryPartyProgress(id)
                 elseif C_TooltipInfo and C_TooltipInfo.GetQuestPartyProgress then
-                    local got,data=pcall(C_TooltipInfo.GetQuestPartyProgress,id,false,true)
+                    local got,data=pcall(C_TooltipInfo.GetQuestPartyProgress,id)
                     if got then
                         self.batchNative=true;self:Consume(data,id);self.batchNative=nil
                     end

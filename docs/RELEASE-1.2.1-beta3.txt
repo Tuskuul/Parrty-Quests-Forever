@@ -1,0 +1,7 @@
+Party Quests Forever 1.2.1-beta3
+
+Promoted the gamepad-tested alpha fixes to beta, retaining all changes from beta1 and beta2.
+Removed the native Maw aura function override and improved native tracker error reporting.
+Includes the combat Invalid frame handle fix and automatic shared quest objective-count queries.
+Verified baseline tracker behavior across Blizzard, Questie and Questline; controller testing has been successful, including reported Questline combat use.
+Questie and Questline companions remain separate addons. Further combat and aura regression testing continues.

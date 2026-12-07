@@ -116,9 +116,8 @@ end
 -- turn-in layouts can run normally without revealing a hidden ancestor.
 local state=[[
     if not self:GetAttribute("enabled") then return end
-    local native=self:GetFrameRef("native")
-    if native then native:SetParent(self) end
-    local hide=self:GetAttribute("party") or (newstate==1 and self:GetAttribute("auto"))
+    if not self:GetAttribute("auto") then return end
+    local hide=self:GetAttribute("party") or newstate==1
     if hide then self:Hide(true) else self:Show(true) end
 ]]
 function A:InitTrackerTabs(native)

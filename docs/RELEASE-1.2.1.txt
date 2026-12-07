@@ -1,0 +1,7 @@
+Party Quests Forever 1.2.1
+
+Quest sharing now shows a compact Missing line naming party members who do not have each quest in their current synced logs. Hover for full names; updates preserve your selections.
+Improved gamepad compatibility by leaving Blizzard's native aura function untouched and reporting native tracker failures accurately.
+Fixed the Invalid frame handle error when entering combat in Tabbed mode.
+Shared quests retrieve existing party objective counts through the native progress API, including confirmed zero counts.
+Includes the tested Blizzard, Questie and Questline integration fixes. Companion addons remain separate installs.
