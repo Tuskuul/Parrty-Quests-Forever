@@ -16,6 +16,50 @@ function A:UpdateQuestShareSelection()
     f.submit:SetEnabled(selected>0);f.copy:SetEnabled(selected>0)
 end
 
+function A:QuestShareMissingMembers(id)
+    local missing,shortCounts={},{}
+    local now=GetTime()
+    for guid,m in pairs(self.members or {}) do
+        -- Absence is meaningful only in a current full log from this member.
+        local ok,current=false,nil
+        if m.unit and type(UnitGUID)=="function" then ok,current=pcall(UnitGUID,m.unit) end
+        if ok and self.public(current,"string") and current==guid and m.connected~=false
+            and self.public(m.syncedAt,"number") and now-m.syncedAt>=0 and now-m.syncedAt<=120
+            and type(m.quests)=="table" and not m.quests[id] then
+            local name=self:DisplayText(m.name or m.fullName or "Party member")
+            local short=name:match("^[^%s%-]+") or name
+            missing[#missing+1]={name=name,short=short}
+            shortCounts[short]=(shortCounts[short] or 0)+1
+        end
+    end
+    table.sort(missing,function(a,b) return a.name<b.name end)
+    local names,shorts={},{}
+    for _,member in ipairs(missing) do
+        names[#names+1]=member.name
+        shorts[#shorts+1]=shortCounts[member.short]>1 and member.name or member.short
+    end
+    return names,#shorts>0 and ("Missing: "..table.concat(shorts,", ")) or ""
+end
+
+function A:RefreshQuestShareMissingMembers()
+    local f=self.questSharePicker
+    if not f or f.scope=="full" then return end
+    local y=0
+    for i,q in ipairs(f.quests) do
+        local b=f.rows[i]
+        if b then
+            local names,text=self:QuestShareMissingMembers(q.id)
+            b.missingNames=names;b.partyStatus:SetText(text)
+            b.partyStatus:SetShown(text~="")
+            b:ClearAllPoints();b:SetPoint("TOPLEFT",0,-y)
+            local height=math.max(40,b.caption:GetStringHeight()+16+(text~="" and b.partyStatus:GetStringHeight()+4 or 0))
+            b:SetHitRectInsets(0,-415,0,-math.max(0,height-26))
+            y=y+height
+        end
+    end
+    f.child:SetHeight(math.max(1,y))
+end
+
 function A:ShowQuestShareSelection(offers)
     local f=self.questSharePicker
     f.scope=offers and "offer" or "selected"
@@ -43,6 +87,9 @@ function A:ShowQuestShareSelection(offers)
             b:SetSize(26,26)
             b.caption=label(b,"");b.caption:SetPoint("TOPLEFT",b,"TOPRIGHT",3,-4)
             b.caption:SetWidth(412);b.caption:SetWordWrap(true)
+            b.partyStatus=label(b,"")
+            b.partyStatus:SetPoint("TOPLEFT",b.caption,"BOTTOMLEFT",0,-4)
+            b.partyStatus:SetWidth(412);b.partyStatus:SetWordWrap(true)
             b:SetHitRectInsets(0,-415,0,0)
             b:SetScript("OnClick",function(row)
                 if row:GetChecked() then f.selected[row.questID]=true else f.selected[row.questID]=nil end
@@ -52,9 +99,9 @@ function A:ShowQuestShareSelection(offers)
         end
         b.questID=q.id;b:SetChecked(false)
         b:SetScript("OnEnter",function(row)
-            if q.missing and GameTooltip then
+            if row.missingNames and #row.missingNames>0 and GameTooltip then
                 GameTooltip:SetOwner(row,"ANCHOR_RIGHT");GameTooltip:SetText("Not currently on this quest")
-                for _,name in ipairs(q.missing) do GameTooltip:AddLine(A:DisplayText(name),1,1,1) end
+                for _,name in ipairs(row.missingNames) do GameTooltip:AddLine(name,1,1,1) end
                 GameTooltip:Show()
             end
         end)
@@ -65,6 +112,7 @@ function A:ShowQuestShareSelection(offers)
     end
     for i=#f.quests+1,#f.rows do f.rows[i].questID=nil;f.rows[i]:Hide() end
     f.child:SetHeight(math.max(1,y))
+    self:RefreshQuestShareMissingMembers()
     if #f.quests==0 then f.prompt:SetText(offers and (offerReason or "No shareable quests are missing from the known party logs.") or "Your quest log is empty.") end
     self:UpdateQuestShareSelection()
 end
@@ -154,6 +202,12 @@ function A:OpenQuestLogShare(draft)
             -- Copy/import temporarily replaces this window. Keep its scope,
             -- selections and chat draft until the user returns or imports.
             if not f.transferActive and not f.destinationActive then A:FinishQuestLogSharePicker() end
+        end)
+        f:SetScript("OnUpdate",function(_,elapsed)
+            f.missingElapsed=(f.missingElapsed or 0)+elapsed
+            if f.missingElapsed<1 then return end
+            f.missingElapsed=0
+            A:RefreshQuestShareMissingMembers()
         end)
     end
     local f=self.questSharePicker

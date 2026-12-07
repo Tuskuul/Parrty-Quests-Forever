@@ -1,3 +1,7 @@
+Party Quests Forever 1.2.1-beta4
+
+The quest-sharing list now shows a compact Missing line beneath each quest, naming party members who do not have it in their current synced logs. Hover for full names. Status updates preserve selections, and stale or offline logs do not count as missing.
+
 Party Quests Forever 1.2.1-beta3
 
 Promoted the gamepad-tested alpha fixes to beta, retaining all changes from beta1 and beta2.
