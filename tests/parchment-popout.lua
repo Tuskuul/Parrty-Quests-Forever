@@ -42,7 +42,7 @@ InCombatLockdown=function() return false end
 QuestFont='quest-heading';QuestFontNormalSmall='quest-body';GameFontNormal='gold-title'
 C_Texture={GetAtlasInfo=function() return {} end}
 local A={}
-for _,file in ipairs({'Core.lua','QuestieCompatibility.lua','Definitions.lua','ShareRequests.lua','TrackerIntegration.lua','QuestDialogStyle.lua','UI.lua','Settings.lua'}) do
+for _,file in ipairs({'Core.lua','QuestieCompatibility.lua','Definitions.lua','ShareRequests.lua','TrackerIntegration.lua','QuestChains.lua','QuestDialogStyle.lua','UI.lua','Settings.lua'}) do
  assert(loadfile(file))('SimplyPartyQuests',A)
 end
 A.db={displayMode='window',size={width=380,height=400},expanded={},questExpanded={},sectionCollapsed={},zoneCollapsed={},combineShared=true}

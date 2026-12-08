@@ -136,6 +136,7 @@ function A:Render(force)
             row.text:SetPoint("TOPLEFT",row, "TOPLEFT",8, -3)
         end
         row:SetScript("OnClick",nil);row:EnableMouse(false)
+        if A.BindQuestChainHover then A:BindQuestChainHover(row,nil) end
         row:SetScript("OnDoubleClick",nil)
         row:ClearAllPoints();row:SetPoint("TOPLEFT",A.child,"TOPLEFT",indent or 0,-y)
         row:SetWidth(contentWidth-2-(indent or 0));row.text:SetWidth(contentWidth-18-(indent or 0))
@@ -194,6 +195,7 @@ function A:Render(force)
                 local open=questExpansion[key]
                 local ready=self:IsTrackerQuestReady(q,own[q.id])
                 local hq=textRow((open and "[-] " or "[+] ")..self:QuestTitleText(q.id,q.title,true)..(ready and (" "..A:QuestDialogColorCode("ready").."[Ready]|r") or "")..(not ready and (" "..A:QuestDialogColorCode("muted").."["..(#q.participants+1).."/"..(#list+1).." players]|r") or ""),13,{0.98,0.82,0.42},12,self.QuestRewardXPText and self:QuestRewardXPText(q.id,ready))
+                if self.BindQuestChainHover then self:BindQuestChainHover(hq,q.id,nil,self.window) end
                 hq:EnableMouse(true);hq:SetScript("OnClick",function() questExpansion[key]=not questExpansion[key];self:Render() end)
                 if open then
                     local requirements
@@ -253,6 +255,7 @@ function A:Render(force)
                     local ready=self:IsQuestReady(q)
                     local questHeader=textRow((questOpen and "[-] " or "[+] ")..self:QuestTitleText(q.id,q.title,true)..(ready and (" "..A:QuestDialogColorCode("ready").."[Ready]|r") or ""),13,{0.98,0.82,0.42},26,self.QuestRewardXPText and self:QuestRewardXPText(q.id,ready))
                     questHeader:EnableMouse(true)
+                    if self.BindQuestChainHover then self:BindQuestChainHover(questHeader,q.id,m.guid,self.window) end
                     if not both then self:BindQuestShareClick(questHeader,q.id,m.guid) end
                     questHeader:SetScript("OnClick",function()
                         self.shareProbeSelected=q.id

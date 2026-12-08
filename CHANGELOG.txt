@@ -1,3 +1,11 @@
+Party Quests Forever 1.2.2-beta1
+
+Added quest-chain hover tooltips to the Party Quests pane and separate window, including Questie and Questline companion views.
+Default: hold Shift while hovering a quest; the compact tooltip docks beside the pane. Settings can select Ctrl, Alt, Always or Off.
+An optional Tooltip area position uses the game's normal tooltip anchor and follows its location in Edit Mode.
+The hovered step is highlighted; known party log positions are shown. Repeated quest titles include IDs and a short objective.
+Branches are displayed as related prerequisites/follow-ups rather than a false numbered sequence. Long chains are condensed around the hovered step to fit the screen. Earlier completion is not assumed, and incomplete or uncertain bundled metadata is not treated as a verified link.
+
 Party Quests Forever 1.2.1
 
 Quest sharing now shows a compact Missing line naming party members who do not have each quest in their current synced logs. Hover for full names; updates preserve your selections.

@@ -1,0 +1,13 @@
+# Quest chain tooltip beta QA
+
+1.2.2-beta1 builds on released 1.2.1. No stable runtime or companion repository is changed.
+
+Defaults: Shift-hover, docked to pane. Settings offer Ctrl, Alt, Always, Off, and an alternative Tooltip area position that calls the native GameTooltip_SetDefaultAnchor helper on a PQF-owned frame. The helper reads GameTooltipDefaultContainer / SharedTooltipDefaultContainer, preserving Edit Mode placement without moving the native tooltip or installing hooks on it. If the helper fails, a safe screen-corner fallback is used. Pane docking chooses a side with space and clamps the tooltip on screen.
+
+Data: static quest titles from the same pinned QuestieDB snapshot as bundled acceptance metadata. Existing next/all/any metadata supplies links; records marked uncertain are excluded. Linear sequences are numbered only when the connected graph is a simple directed path. Cycles/branches use a related-prerequisite/follow-up view. Known in-log labels use PQF's existing observed/synced quest state; they do not infer completion or claim unobserved history. Missing metadata is reported as unavailable, not proof that a quest has no chain.
+
+Graph traversal is bounded to 80 IDs and cached per hover; visible windows are bounded by screen height, with duplicate titles identified by ID and objective text. Modifier changes are checked only while a quest is hovered. Font size is 12, width at most 300 UI pixels, with two lines per text region. The tracker layout itself is unchanged.
+
+Offline verification: chain identity/order, branches, cycles, uncertain links, unknown quests, bounded traversal, repeated titles, owner isolation, all modifier modes, stationary modifier changes, pooled row cleanup, pane placement and moved default-container anchoring. Existing Questie/Questline companion suites load the new module. Bundled graph: 3090 nodes, 2521 edges. Example 12 is a three-step chain; 1274 is a 17-step chain. These are offline data checks, not client gameplay tests.
+
+Live QA: test default pane placement at 1080p, UI scale changes, long/same-name and branching chains, stationary Shift press/release, both companion tabs and separate window, combat, closing/scrolling/reusing rows, and moving the tooltip anchor in Edit Mode while Tooltip area is selected. Check custom quests against server behavior where metadata is incomplete. No new protected actions, native tracker writes, quest history probes, addon messages or aura queries are introduced.

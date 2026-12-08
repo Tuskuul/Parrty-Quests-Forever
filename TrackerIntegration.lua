@@ -948,6 +948,7 @@ function A:RenderTrackerSidebar(entries,memberCount)
         if b.partyActions then b.partyActions:Hide() end
         if b.partyBar then b.partyBar:Hide() end
         b.entry=entry;b.liveQuestKey=liveQuestKey;b.liveLine=liveLine
+        if A.BindQuestChainHover then A:BindQuestChainHover(b,entry and entry.kind=="quest" and entry.id or nil,entry and entry.ownerGuid,f) end
         applyFont(b.label,role);b.label:SetTextColor(unpack(color))
         local heading=entry and (entry.kind=="member" or entry.kind=="group")
         if heading and not b.headerBackground then

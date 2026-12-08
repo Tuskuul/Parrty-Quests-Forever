@@ -169,6 +169,14 @@ function A:InitSettings()
     check("combine","Combine shared quests","One entry per shared quest, with each player's progress underneath.",function() return A.db.combineShared end,function(v) A:SetCombineShared(v) end)
     check("zones","Group by zone","Organizes quests into collapsible zone headings.",function() return A.db.groupByZone end,function(v) A:SetGroupByZone(v) end)
     check("requestShares","Double-click to request a quest share","Checks known eligibility before whispering the quest owner.",function() return A.db.requestShares~=false end,function(v) A.db.requestShares=v end)
+    section("Quest-chain hover")
+    text("Hold a modifier over a quest to see linked steps and known party positions. Repeated titles show IDs and a short objective. Branches remain separate; earlier completion is not assumed.")
+    for _,option in ipairs({{"SHIFT","Shift (default)"},{"CTRL","Ctrl"},{"ALT","Alt"},{"ALWAYS","Always show"},{"OFF","Off"}}) do
+        local value,label=option[1],option[2]
+        check("chainKey"..value,label,"",function() return A:QuestChainModifier()==value end,function() A.db.questChainModifier=value end,true)
+    end
+    check("chainDocked","Docked to pane (default)","Compact tooltip beside the pane; opens toward available space.",function() return A.db.questChainPosition~="tooltip" end,function() A.db.questChainPosition="pane" end,true)
+    check("chainTooltip","Tooltip area","Uses the game's normal tooltip anchor and follows its location in Edit Mode.",function() return A.db.questChainPosition=="tooltip" end,function() A.db.questChainPosition="tooltip" end,true)
     section("Quest windows")
     self.settingsPaperLabel=text("")
     local paperSlider=CreateFrame("Slider","SimplyPartyQuestsParchmentBrightness",body,"OptionsSliderTemplate")

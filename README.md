@@ -9,6 +9,8 @@ Choose a Blizzard-styled tracker sidebar or a separate resizable window, combine
 
 ## Current build
 
+**Beta 1.2.2-beta1**: hold Shift over a Party Quests quest row to see its chain and known log positions. Under **Quest-chain hover**, choose Shift/Ctrl/Alt/Always/Off and **Docked to pane (default)** or **Tooltip area**. Tooltip area follows the native tooltip anchor, including Edit Mode placement. Compact tooltips wrap text and condense long chains around the hovered step. Repeated names show IDs/objectives; branched dependencies are labeled separately and earlier completion is not guessed. The separate window and both tracker companions use the same host feature.
+
 **1.2.1** adds missing-party-member names to the quest-sharing list, improves gamepad compatibility, fixes combat tracker handles, and retrieves existing shared objective counts through native progress queries. Status lines update without clearing selections. Questie and Questline companions remain separate addons.
 
 Previous **1.2.0** changes:
