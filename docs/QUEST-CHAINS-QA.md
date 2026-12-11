@@ -1,3 +1,11 @@
+# Beta2 comparison and ordering fixes
+
+The user reported that player positions were not clear, especially in the shared Bloodsail tooltip. Beta2 adds a prominent You/member comparison for all chain tooltips, even when hovering an individual member's row. In-row holder labels use the same player colors. Multiple active IDs are preserved; absence is not interpreted as completed history.
+
+Chain extraction now prefers explicit nextQuestInChain links whenever available; prerequisite-only sibling unlocks no longer dilute that chain. General prerequisite graphs remain available when no explicit chain exists. Uncertain links, cycles, branches and bounded traversal retain their guards. Branch rows include IDs matching the player summary. Without chain metadata the summary says Active rather than inventing Step 1/1.
+
+Regression fixtures cover the real five-stage Bloodsail chain, the separate People's Militia chain, all-player comparison from member hover, multiple active steps, absence without completion assumptions, and missing metadata. Defaults remain Shift-hover/docked; both companion providers inherit the host behavior. User live validation is still needed for this beta.
+
 # Quest chain tooltip beta QA
 
 1.2.2-beta1 builds on released 1.2.1. No stable runtime or companion repository is changed.

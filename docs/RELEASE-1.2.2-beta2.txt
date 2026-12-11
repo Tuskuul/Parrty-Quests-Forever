@@ -1,0 +1,5 @@
+Party Quests Forever 1.2.2-beta2
+
+Quest-chain tooltips now compare You and every party member at the top, showing each known active step regardless of whose quest is hovered. Colored player labels also appear beside their steps.
+Explicit chain links now take priority over prerequisite-only side quests, keeping chains in order instead of mixing in other quests unlocked along the way. This applies to all quest chains.
+Multiple active steps remain visible, and missing chain data does not invent a step count or completed history. The compact pane/default tooltip placement options are unchanged.

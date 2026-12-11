@@ -3,16 +3,17 @@ local function valid(id) return type(id)=="number" and id>0 and id%1==0 end
 function A:QuestChainGraph()
     if self.chainGraph then return self.chainGraph end
     local g={}
-    local function node(id) g[id]=g[id] or {before={},after={}};return g[id] end
-    local function edge(a,b)
+    local function node(id) g[id]=g[id] or {before={},after={},chainBefore={},chainAfter={}};return g[id] end
+    local function edge(a,b,explicit)
         if not valid(a) or not valid(b) or a==b then return end
         local ra,rb=self.questEligibility[a],self.questEligibility[b]
         if (ra and ra.uncertain) or (rb and rb.uncertain) then return end
         node(a).after[b]=true;node(b).before[a]=true
+        if explicit then node(a).chainAfter[b]=true;node(b).chainBefore[a]=true end
     end
     for id,r in pairs(self.questEligibility or {}) do
         if not r.uncertain then
-            if valid(r.next) then edge(id,r.next) end
+            if valid(r.next) then edge(id,r.next,true) end
             for _,key in ipairs({"all","any"}) do
                 for _,previous in ipairs(r[key] or {}) do edge(previous,id) end
             end
@@ -25,10 +26,20 @@ local function sorted(set)
 end
 function A:BuildQuestChain(id)
     local g=self:QuestChainGraph();local set={[id]=true};local queue={id};local cursor=1;local truncated=false
+    -- Explicit nextQuestInChain links identify the chain; prerequisite-only
+    -- side quests unlocked by its first step do not become numbered stages.
+    local n=g[id]
+    local explicit=n and (next(n.chainBefore)~=nil or next(n.chainAfter)~=nil)
+    local function sides(q)
+        local node=g[q]
+        if not node then return {},{} end
+        if explicit then return node.chainBefore,node.chainAfter end
+        return node.before,node.after
+    end
     while cursor<=#queue do
-        local n=g[queue[cursor]];cursor=cursor+1
-        if n then
-            for _,side in ipairs({n.before,n.after}) do
+        local before,after=sides(queue[cursor]);cursor=cursor+1
+        do
+            for _,side in ipairs({before,after}) do
                 for _,other in ipairs(sorted(side)) do
                     if not set[other] then
                         if #queue>=80 then truncated=true
@@ -40,15 +51,15 @@ function A:BuildQuestChain(id)
     end
     local simple=not truncated;local root
     for q in pairs(set) do
-        local n=g[q] or {before={},after={}}
-        if #sorted(n.before)>1 or #sorted(n.after)>1 then simple=false end
-        if not next(n.before) then if root then simple=false end;root=q end
+        local before,after=sides(q)
+        if #sorted(before)>1 or #sorted(after)>1 then simple=false end
+        if not next(before) then if root then simple=false end;root=q end
     end
     local ordered,seen={},{}
     if simple and root then
         while root and not seen[root] do
             seen[root]=true;ordered[#ordered+1]=root
-            root=next((g[root] or {}).after or {})
+            local _,after=sides(root);root=next(after)
         end
         if #ordered~=#queue then simple=false end
     else simple=false end
@@ -83,15 +94,48 @@ function A:QuestChainTitle(id)
     if not title and self.QuestTitle then title=self:QuestTitle(id) end
     return self:DisplayText(title or (self.questChainTitles or {})[id] or ("Quest #"..id))
 end
-function A:QuestChainHolders(id,guid)
-    local names={}
-    if not guid and self.own[id] then names[#names+1]="You" end
-    for key,m in pairs(self.members) do
-        if (not guid or key==guid) and m.quests and m.quests[id] then
-            names[#names+1]=self:DisplayText(m.name or m.fullName or "Party member")
-        end
+function A:QuestChainHolders(id)
+    local names,labels={},{}
+    if self.own[id] then names[#names+1]="You";labels[#labels+1]="|cff80ff80You|r" end
+    local members={}
+    for _,m in pairs(self.members) do
+        if m.quests and m.quests[id] then members[#members+1]=self:DisplayText(m.name or m.fullName or "Party member") end
     end
-    table.sort(names);return table.concat(names,", ")
+    table.sort(members)
+    for _,name in ipairs(members) do names[#names+1]=name;labels[#labels+1]="|cff80c0ff"..name.."|r" end
+    return table.concat(names,", "),table.concat(labels,", ")
+end
+function A:QuestChainPositions(chain)
+    local result={}
+    local function add(name,quests,own,cached)
+        local steps,ids={},{}
+        for i,id in ipairs(chain.ids) do
+            if quests and quests[id] then steps[#steps+1]=i;ids[#ids+1]=id end
+        end
+        local text
+        if #steps==0 then text=own and not self.ownReadError and "No active step in your log" or "No known active step"
+        elseif chain.linear and chain.linked then
+            text=(#steps==1 and "Step " or "Steps ")..table.concat(steps,", ").."/"..#chain.ids
+        else
+            local labels={};for _,id in ipairs(ids) do labels[#labels+1]="#"..id end
+            text="Active: "..table.concat(labels,", ")
+        end
+        result[#result+1]={name=name,own=own,steps=steps,ids=ids,text=text..(cached and " (cached)" or "")}
+    end
+    add("You",self.own,true,self.ownReadError==true)
+    local members={}
+    for guid,m in pairs(self.members) do members[#members+1]={guid=guid,member=m} end
+    table.sort(members,function(a,b)
+        local x=self:DisplayText(a.member.name or a.member.fullName or "Party member")
+        local y=self:DisplayText(b.member.name or b.member.fullName or "Party member")
+        if x==y then return tostring(a.guid)<tostring(b.guid) end
+        return x<y
+    end)
+    for _,entry in ipairs(members) do
+        local m=entry.member
+        add(self:DisplayText(m.name or m.fullName or "Party member"),m.quests,false,m.connected==false)
+    end
+    return result
 end
 function A:HideQuestChainTooltip(row)
     if self.chainHover and (not row or self.chainHover.row==row) then self.chainHover=nil end
@@ -145,13 +189,16 @@ function A:UpdateQuestChainTooltip()
         f:Show();y=y+math.min(32,f:GetStringHeight())+4
     end
     line(chain.linear and chain.linked and ("Quest chain · "..chain.position.."/"..#chain.ids) or "Quest chain",true)
-    if h.guid and self.members[h.guid] then line(self:DisplayText(self.members[h.guid].name or "Party member"),false,true) end
+    for _,position in ipairs(self:QuestChainPositions(chain)) do
+        local color=position.own and "|cff80ff80" or "|cff80c0ff"
+        line(color..position.name..":|r "..position.text)
+    end
     if not chain.linked then
         line(self:QuestChainTitle(h.id),true)
         line("No confirmed chain links in the bundled data.",false,true)
     else
         if not chain.linear then line("Related prerequisites / follow-ups",false,true) end
-        local count=math.max(1,math.min(10,math.floor((maxHeight-200)/110)))
+        local count=math.max(1,math.min(10,math.floor((maxHeight-y-90)/110)))
         local start=math.max(1,chain.position-math.floor(count/2));start=math.min(start,math.max(1,#chain.ids-count+1))
         if start>1 then line("… "..(start-1).." earlier steps",false,true) end
         local titles={};for _,id in ipairs(chain.ids) do local name=self:QuestChainTitle(id);titles[name]=(titles[name] or 0)+1 end
@@ -159,10 +206,10 @@ function A:UpdateQuestChainTooltip()
         for i=start,finish do
             local id=chain.ids[i];local title=self:QuestChainTitle(id)
             local prefix=id==h.id and "> " or ""
-            local holders=self:QuestChainHolders(id,h.guid)
-            line(prefix..(chain.linear and (i..". ") or "")..title..(titles[title]>1 and (" #"..id) or ""),id==h.id)
+            local holders,holderLabels=self:QuestChainHolders(id)
+            line(prefix..(chain.linear and (i..". ") or "")..title..((titles[title]>1 or not chain.linear) and (" #"..id) or ""),id==h.id)
             if titles[title]>1 and self.questRequirements and self.questRequirements[id] then line(self:DisplayText(self.questRequirements[id][1] or ""),false,true) end
-            if holders~="" then line("Known in log: "..holders,false,true) end
+            if holders~="" then line(holderLabels) end
         end
         if finish<#chain.ids or chain.truncated then line("… more linked quests",false,true) end
     end

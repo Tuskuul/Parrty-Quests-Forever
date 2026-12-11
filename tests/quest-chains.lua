@@ -46,12 +46,24 @@ shift=true;assert(A:QuestChainKeyDown());A.db.questChainModifier='CTRL';assert(n
 A.db.questChainModifier='ALT';assert(not A:QuestChainKeyDown());alt=true;assert(A:QuestChainKeyDown())
 A.db.questChainModifier='OFF';assert(not A:QuestChainKeyDown());A.db.questChainModifier='ALWAYS';assert(A:QuestChainKeyDown())
 A.own[2]={};A.members.ty={name='Ty',quests={[2]={}}}
-assert(A:QuestChainHolders(2,'ty')=='Ty' and A:QuestChainHolders(1,'ty')=='','guessed earlier completion or mixed owner')
+assert(A:QuestChainHolders(2,'ty')=='You, Ty' and A:QuestChainHolders(1,'ty')=='','omitted observer/other holders or guessed earlier completion')
+-- Party positions compare everyone even when hovering one member's row.
+A.members.other={name='Other',quests={[3]={}}}
+local positions=A:QuestChainPositions(c)
+assert(positions[1].name=='You' and positions[1].text=='Step 2/3')
+assert(positions[2].name=='Other' and positions[2].text=='Step 3/3')
+assert(positions[3].name=='Ty' and positions[3].text=='Step 2/3')
+A.members.other.quests={[1]={},[3]={}}
+positions=A:QuestChainPositions(c);assert(positions[2].text=='Steps 1, 3/3','multiple active steps collapsed to a guessed furthest step')
+A.members.other.quests={};positions=A:QuestChainPositions(c);assert(positions[2].text=='No known active step','absence mislabeled as completion')
+A.members.other=nil
+A.own[999]={};local unknown=A:QuestChainPositions(A:BuildQuestChain(999));assert(unknown[1].text=='Active: #999','missing chain metadata presented as step 1/1');A.own[999]=nil
 local pane=frame(UIParent);local row=frame(pane)
 A:BindQuestChainHover(row,2,'ty',pane);row.scripts.OnEnter(row)
 local t=A.chainTooltip
 assert(t and t.visible and t.width==300 and t.point[1]=='TOPRIGHT' and t.point[2]==pane,'default did not dock left of pane')
 local joined='';for _,line in ipairs(t.lines) do if line.visible then joined=joined..(line.text or '') end end
+assert(joined:find('You:',1,true) and joined:find('Ty:',1,true) and joined:find('Step 2/3',1,true),'party comparison missing from member hover')
 assert(joined:find('#1',1,true) and joined:find('#2',1,true) and joined:find('Deliver items',1,true),'duplicate titles lack IDs/objective context')
 local container=frame();local anchors=0
 GameTooltip_SetDefaultAnchor=function(tip,parent) anchors=anchors+1;tip:SetOwner(parent,'ANCHOR_NONE');tip:SetPoint('BOTTOMLEFT',container) end
@@ -64,4 +76,19 @@ A:BindQuestChainHover(row,nil);assert(not t.visible and not A.chainHover,'pooled
 A:BindQuestChainHover(row,2,'ty',pane);row.scripts.OnEnter(row);row.scripts.OnHide(row);assert(not A.chainHover and not t.visible)
 for i=100,220 do A.questEligibility[i]={next=i+1} end
 A.chainGraph=nil;c=A:BuildQuestChain(150);assert(c.truncated and #c.ids<=80,'unbounded graph traversal')
-print('PASS: ID-based same-title chains, branch/cycle/uncertainty guards, bounded traversal, owner positions, all modifier modes, compact pane/default-container anchors and pooled hover cleanup')
+-- Real bundled data: explicit chain links win over sibling unlock prerequisites.
+local B={own={[604]={}},members={yuri={name='Yuri',quests={[597]={}}}},db={}}
+for _,file in ipairs({'QuestEligibility.lua','QuestChainTitles.lua','QuestChains.lua'}) do assert(loadfile(file))('SimplyPartyQuests',B) end
+function B:DisplayText(s) return tostring(s or '') end
+local blood=B:BuildQuestChain(604)
+assert(blood.linear and #blood.ids==5 and blood.position==4,'explicit chain diluted by sibling unlocks')
+for i,id in ipairs({595,597,599,604,608}) do assert(blood.ids[i]==id) end
+positions=B:QuestChainPositions(blood)
+assert(positions[1].text=='Step 4/5' and positions[2].text=='Step 2/5')
+-- A different chain verifies this is a general graph rule, not a quest-ID fix.
+B.own={[13]={}};B.members.yuri.quests={[12]={}}
+local militia=B:BuildQuestChain(13)
+assert(militia.linear and #militia.ids==3 and militia.position==2)
+positions=B:QuestChainPositions(militia)
+assert(positions[1].text=='Step 2/3' and positions[2].text=='Step 1/3')
+print('PASS: all-party comparison, explicit-chain priority, multiple active steps, real chain regressions; ID-based same-title chains, branch/cycle/uncertainty guards, bounded traversal, owner positions, all modifier modes, compact pane/default-container anchors and pooled hover cleanup')
