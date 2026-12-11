@@ -19,6 +19,7 @@ local function frame(parent)
  function f:GetStringHeight() return math.max(12,math.min(32,math.ceil(#(self.text or '')/40)*12)) end
  function f:CreateFontString() return frame(self) end
  for _,key in ipairs({'SetJustifyH','SetWordWrap','SetFont','SetTextColor','SetFrameStrata','EnableMouse','SetClampedToScreen','SetBackdrop','SetBackdropColor','SetBackdropBorderColor','SetMaxLines'}) do f[key]=function() end end
+ function f:SetMaxLines(n) self.maxLines=n end
  frames[#frames+1]=f;return f
 end
 UIParent=frame();UIParent.width=1920;UIParent.height=1080
@@ -63,6 +64,12 @@ A:BindQuestChainHover(row,2,'ty',pane);row.scripts.OnEnter(row)
 local t=A.chainTooltip
 assert(t and t.visible and t.width==300 and t.point[1]=='TOPRIGHT' and t.point[2]==pane,'default did not dock left of pane')
 local joined='';for _,line in ipairs(t.lines) do if line.visible then joined=joined..(line.text or '') end end
+for _,label in ipairs(t.lines) do
+ if label.visible and label.text:find('You:',1,true) then
+  assert(label.text:find('Same Name #2',1,true),'player heading does not name their actual quest')
+ end
+end
+assert(positions[1].details[1].title=='Same Name #2' and positions[1].details[1].objective=='Deliver items','same-name active quest lacks identity/objective')
 assert(joined:find('You:',1,true) and joined:find('Ty:',1,true) and joined:find('Step 2/3',1,true),'party comparison missing from member hover')
 assert(joined:find('#1',1,true) and joined:find('#2',1,true) and joined:find('Deliver items',1,true),'duplicate titles lack IDs/objective context')
 local container=frame();local anchors=0
@@ -91,4 +98,33 @@ local militia=B:BuildQuestChain(13)
 assert(militia.linear and #militia.ids==3 and militia.position==2)
 positions=B:QuestChainPositions(militia)
 assert(positions[1].text=='Step 2/3' and positions[2].text=='Step 1/3')
+-- Green Hills parent parts stay together without pulling in Tiger/Raptor siblings.
+B.own={[338]={},[196]={}}
+B.members.yuri.quests={[338]={},[187]={},[191]={},[194]={},[339]={}}
+local green=B:BuildQuestChain(338);local linked={}
+for _,id in ipairs(green.ids) do linked[id]=true end
+assert(not green.linear and green.hasParts and linked[338] and linked[339] and linked[342])
+assert(not linked[185] and not linked[187] and not linked[191] and not linked[196],'shared hub expanded into unrelated sibling chains')
+positions=B:QuestChainPositions(green)
+assert(#positions[1].details==1 and positions[1].details[1].title=='The Green Hills of Stranglethorn')
+assert(#positions[2].details==2 and positions[2].details[2].title=='Chapter I','chapter status lost')
+local chapter=B:BuildQuestChain(339);local chapterIDs={};for _,id in ipairs(chapter.ids) do chapterIDs[id]=true end
+assert(chapter.hasParts and chapterIDs[338] and chapterIDs[340] and chapterIDs[342] and not chapterIDs[185],'chapter hover lost sibling parts or included unrelated hub quests')
+-- Five-player, smaller UI-space layout keeps the comparison inside the tooltip.
+UIParent.height=768
+A.members={ty={name='Ty Plagueshield',quests={[2]={}}}}
+for i=1,3 do A.members['member'..i]={name='Long Party Member '..i,quests={[2]={}}} end
+A.db.questChainModifier='ALWAYS';A:BindQuestChainHover(row,2,'ty',pane);row.scripts.OnEnter(row)
+assert(A.chainTooltip.height<=768*0.65 and A.chainTooltip.width<=300)
+local allText=''
+for _,label in ipairs(A.chainTooltip.lines) do
+ if label.visible then
+  allText=allText..label.text
+  local bottom=-(label.point[3] or 0)+math.min((label.maxLines or 2)*16,label:GetStringHeight())
+  assert(bottom<=A.chainTooltip.height,'text extends below compact tooltip border')
+ end
+end
+for _,name in ipairs({'You:','Ty Plagueshield:','Long Party Member 1:','Long Party Member 2:','Long Party Member 3:'}) do
+ assert(allText:find(name,1,true),'compact layout omitted a player comparison: '..name)
+end
 print('PASS: all-party comparison, explicit-chain priority, multiple active steps, real chain regressions; ID-based same-title chains, branch/cycle/uncertainty guards, bounded traversal, owner positions, all modifier modes, compact pane/default-container anchors and pooled hover cleanup')

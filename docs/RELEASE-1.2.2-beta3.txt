@@ -1,0 +1,5 @@
+Party Quests Forever 1.2.2-beta3
+
+Chain tooltips now show each player's actual quest title beside their name and step, rather than a bare list of quest IDs. Repeated titles also include the ID and a short objective; the background is darker for readability over other windows.
+Quests sharing an introductory prerequisite no longer pull unrelated quest chains into the tooltip. Parent/part quests such as Green Hills chapters stay together, including when hovering an individual chapter.
+The tooltip stays narrow, adapts to party size and available height, and retains the existing modifier and pane/tooltip-area settings.

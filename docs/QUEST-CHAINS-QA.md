@@ -1,3 +1,11 @@
+# Beta3 readability and quest-family fixes
+
+The user screenshot showed bare player ID lists and unrelated Tiger/Raptor chains in the Green Hills tooltip. Player rows now state the exact active quest title with the step/name together; repeated names include an ID and a short objective when space permits. Multiple active quests remain in the model, with a visible more-active count when condensed. The summary is no longer a bare-ID list. A nearly opaque dark fill improves contrast over inventory windows.
+
+For prerequisite-only graphs, ancestry and descendants are traversed independently. The search does not turn around at a shared ancestor and collect unrelated sibling quests. Explicit chains still take priority. Parent/part metadata is included as a quest family, without pretending its chapters form a mandatory linear sequence. Hovering a chapter includes the parent and sibling parts, but not unrelated quest-hub chains. All traversal remains bounded.
+
+Regression checks cover the user's Green Hills case, chapter hover, absence of Tiger/Raptor sibling contamination, named active-quest descriptions, repeated-title objectives, all five player summaries at 768 UI-space height, 300-pixel width and text/border bounds, plus the previous Bloodsail and Militia ordering cases. These are offline checks; live visual validation remains required.
+
 # Beta2 comparison and ordering fixes
 
 The user reported that player positions were not clear, especially in the shared Bloodsail tooltip. Beta2 adds a prominent You/member comparison for all chain tooltips, even when hovering an individual member's row. In-row holder labels use the same player colors. Multiple active IDs are preserved; absence is not interpreted as completed history.
