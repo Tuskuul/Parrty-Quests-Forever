@@ -136,7 +136,7 @@ function A:Render(force)
             row.text:SetPoint("TOPLEFT",row, "TOPLEFT",8, -3)
         end
         row:SetScript("OnClick",nil);row:EnableMouse(false)
-        if A.BindQuestChainHover then A:BindQuestChainHover(row,nil) end
+        if A.BindQuestChainHover then row.chainQuestID=nil;row.chainOwnerGuid=nil;row.chainPane=nil end
         row:SetScript("OnDoubleClick",nil)
         row:ClearAllPoints();row:SetPoint("TOPLEFT",A.child,"TOPLEFT",indent or 0,-y)
         row:SetWidth(contentWidth-2-(indent or 0));row.text:SetWidth(contentWidth-18-(indent or 0))

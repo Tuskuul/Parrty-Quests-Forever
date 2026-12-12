@@ -1,4 +1,6 @@
 local frames={}
+local now=0
+GetTime=function() return now end
 local function frame(parent)
  local f={parent=parent,scripts={},visible=true,width=300,height=400,left=1500,right=1800}
  function f:SetScript(k,v) self.scripts[k]=v end
@@ -7,6 +9,7 @@ local function frame(parent)
  function f:Show() self.visible=true end
  function f:Hide() self.visible=false end
  function f:SetWidth(v) self.width=v end
+ function f:SetSize(w,h) self.width=w;self.height=h end
  function f:SetHeight(v) self.height=v end
  function f:GetWidth() return self.width end
  function f:GetHeight() return self.height end
@@ -16,10 +19,21 @@ local function frame(parent)
  function f:ClearAllPoints() self.point=nil end
  function f:SetPoint(...) self.point={...} end
  function f:SetText(v) self.text=v end
- function f:GetStringHeight() return math.max(12,math.min(32,math.ceil(#(self.text or '')/40)*12)) end
+ function f:GetStringHeight()
+  local text=(self.text or ''):gsub('|c%x%x%x%x%x%x%x%x',''):gsub('|r','')
+  local size=self.fontSize or 13
+  return math.max(size,math.ceil(#text*size*0.5/math.max(1,self.width))*size)
+ end
+ function f:SetScrollChild(child) self.scrollChild=child end
+ function f:SetVerticalScroll(value) self.offset=value end
+ function f:GetVerticalScroll() return self.offset or 0 end
+ function f:EnableMouse(v) self.mouseEnabled=v end
+ function f:EnableMouseWheel(v) self.wheelEnabled=v end
+ function f:IsMouseOver() return self.mouseOver==true end
  function f:CreateFontString() return frame(self) end
- for _,key in ipairs({'SetJustifyH','SetWordWrap','SetFont','SetTextColor','SetFrameStrata','EnableMouse','SetClampedToScreen','SetBackdrop','SetBackdropColor','SetBackdropBorderColor','SetMaxLines'}) do f[key]=function() end end
+ for _,key in ipairs({'SetJustifyH','SetWordWrap','SetFont','SetTextColor','SetFrameStrata','SetClampedToScreen','SetBackdrop','SetBackdropColor','SetBackdropBorderColor','SetMaxLines'}) do f[key]=function() end end
  function f:SetMaxLines(n) self.maxLines=n end
+ function f:SetFont(_,size) self.fontSize=size end
  frames[#frames+1]=f;return f
 end
 UIParent=frame();UIParent.width=1920;UIParent.height=1080
@@ -64,11 +78,14 @@ A:BindQuestChainHover(row,2,'ty',pane);row.scripts.OnEnter(row)
 local t=A.chainTooltip
 assert(t and t.visible and t.width==300 and t.point[1]=='TOPRIGHT' and t.point[2]==pane,'default did not dock left of pane')
 local joined='';for _,line in ipairs(t.lines) do if line.visible then joined=joined..(line.text or '') end end
-for _,label in ipairs(t.lines) do
- if label.visible and label.text:find('You:',1,true) then
-  assert(label.text:find('Same Name #2',1,true),'player heading does not name their actual quest')
+local named=A:QuestChainTooltipEntries(c,2);local found=false
+for i,entry in ipairs(named) do
+ if entry.text:find('You:',1,true) then
+  assert(entry.role=='player' and named[i+1].text:find('Same Name #2',1,true),'player/quest rows are not clearly grouped')
+  found=true
  end
 end
+assert(found)
 assert(positions[1].details[1].title=='Same Name #2' and positions[1].details[1].objective=='Deliver items','same-name active quest lacks identity/objective')
 assert(joined:find('You:',1,true) and joined:find('Ty:',1,true) and joined:find('Step 2/3',1,true),'party comparison missing from member hover')
 assert(joined:find('#1',1,true) and joined:find('#2',1,true) and joined:find('Deliver items',1,true),'duplicate titles lack IDs/objective context')
@@ -80,7 +97,7 @@ container.left=500;A:UpdateQuestChainTooltip();assert(anchors==2 and t.point[2]=
 A.db.questChainModifier='SHIFT';shift=false;A:UpdateQuestChainTooltip();assert(not t.visible and A.chainHover,'modifier release lost hover context')
 shift=true;A:UpdateQuestChainTooltip();assert(t.visible,'modifier press while stationary did not show tooltip')
 A:BindQuestChainHover(row,nil);assert(not t.visible and not A.chainHover,'pooled heading retained prior quest tooltip')
-A:BindQuestChainHover(row,2,'ty',pane);row.scripts.OnEnter(row);row.scripts.OnHide(row);assert(not A.chainHover and not t.visible)
+A:BindQuestChainHover(row,2,'ty',pane);row.scripts.OnEnter(row);row:Hide();A:UpdateQuestChainTooltip();assert(not A.chainHover and not t.visible);row:Show()
 for i=100,220 do A.questEligibility[i]={next=i+1} end
 A.chainGraph=nil;c=A:BuildQuestChain(150);assert(c.truncated and #c.ids<=80,'unbounded graph traversal')
 -- Real bundled data: explicit chain links win over sibling unlock prerequisites.
@@ -116,15 +133,44 @@ A.members={ty={name='Ty Plagueshield',quests={[2]={}}}}
 for i=1,3 do A.members['member'..i]={name='Long Party Member '..i,quests={[2]={}}} end
 A.db.questChainModifier='ALWAYS';A:BindQuestChainHover(row,2,'ty',pane);row.scripts.OnEnter(row)
 assert(A.chainTooltip.height<=768*0.65 and A.chainTooltip.width<=300)
+assert(A.chainTooltip.scroll.scrollChild==A.chainTooltip.child and A.chainTooltip.child.parent==A.chainTooltip.scroll,'content is not clipped by a scroll viewport')
 local allText=''
 for _,label in ipairs(A.chainTooltip.lines) do
  if label.visible then
   allText=allText..label.text
-  local bottom=-(label.point[3] or 0)+math.min((label.maxLines or 2)*16,label:GetStringHeight())
-  assert(bottom<=A.chainTooltip.height,'text extends below compact tooltip border')
+  local bottom=-(label.point[5] or 0)+label:GetStringHeight()
+  assert(bottom<=A.chainTooltip.contentHeight,'text extends below scroll content bounds')
  end
 end
 for _,name in ipairs({'You:','Ty Plagueshield:','Long Party Member 1:','Long Party Member 2:','Long Party Member 3:'}) do
  assert(allText:find(name,1,true),'compact layout omitted a player comparison: '..name)
 end
+-- Long chains render every retained step; wheel and native scrollbar offsets
+-- survive ordinary refreshes instead of resetting on every tooltip tick.
+A:BindQuestChainHover(row,150,nil,pane);row.scripts.OnEnter(row)
+t=A.chainTooltip
+assert(t.maxScroll>0 and t.mouseEnabled and t.scroll.wheelEnabled,'long chain is not interactively scrollable')
+local chain=A:BuildQuestChain(150);local entries=A:QuestChainTooltipEntries(chain,150);local quests=0
+for _,entry in ipairs(entries) do if entry.role=='quest' or entry.role=='current' then quests=quests+1 end end
+assert(quests==#chain.ids,'long chain steps were condensed away')
+A:ScrollQuestChain(-2);assert(t.scroll:GetVerticalScroll()==96)
+A:UpdateQuestChainTooltip();assert(t.scroll:GetVerticalScroll()==96,'normal tick reset scrolling')
+t.scroll:SetVerticalScroll(37.5);A:UpdateQuestChainTooltip();assert(t.scroll:GetVerticalScroll()==37.5,'native scrollbar offset was reset')
+t.scroll:SetVerticalScroll(96);A.own[150]={};A:UpdateQuestChainTooltip();assert(t.scroll:GetVerticalScroll()==96,'live party data refresh reset scrolling')
+row.mouseOver=true;local context=A.chainHover;A:BindQuestChainHover(row,150,nil,pane);A:UpdateQuestChainTooltip()
+assert(A.chainHover==context and t.scroll:GetVerticalScroll()==96,'same-row redraw reset the hover context')
+row.chainQuestID=nil;row.chainOwnerGuid=nil;row:Hide();row:Show();A:BindQuestChainHover(row,150,nil,pane);A:UpdateQuestChainTooltip()
+assert(A.chainHover==context and t.scroll:GetVerticalScroll()==96,'standalone hide/rebind redraw reset scrolling')
+row.mouseOver=false
+A:ScrollQuestChain(-100000);assert(t.scroll:GetVerticalScroll()==t.maxScroll)
+A:ScrollQuestChain(100000);assert(t.scroll:GetVerticalScroll()==0)
+-- Crossing the small gap into the tooltip keeps it alive; release dismisses.
+row.scripts.OnLeave(row);now=now+0.4;t.mouseOver=true;t.scripts.OnEnter(t);A:UpdateQuestChainTooltip()
+now=now+2;A:UpdateQuestChainTooltip();assert(t.visible and A.chainHover,'tooltip closed while scrolling over it')
+A.db.questChainModifier='SHIFT';shift=false;A:UpdateQuestChainTooltip();assert(not A.chainHover and not t.visible,'modifier release did not dismiss interactive panel')
+shift=true;A:BindQuestChainHover(row,150,nil,pane);row.scripts.OnEnter(row);row.scripts.OnLeave(row)
+t.mouseOver=false;now=now+1.1;A:UpdateQuestChainTooltip();assert(not A.chainHover and not t.visible,'hover panel stayed open after leaving both areas')
+-- Moving to another quest starts at the top; closing the source dismisses it.
+A:BindQuestChainHover(row,2,nil,pane);row.scripts.OnEnter(row);assert(t.scroll:GetVerticalScroll()==0)
+row:Hide();A:UpdateQuestChainTooltip();assert(not A.chainHover and not t.visible)
 print('PASS: all-party comparison, explicit-chain priority, multiple active steps, real chain regressions; ID-based same-title chains, branch/cycle/uncertainty guards, bounded traversal, owner positions, all modifier modes, compact pane/default-container anchors and pooled hover cleanup')

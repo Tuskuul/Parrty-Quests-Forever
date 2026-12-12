@@ -1,3 +1,15 @@
+# Beta4 scroll panel and readability
+
+The user's screenshot showed repetitive Active quest labels and hidden longer-chain entries. Beta4 groups full active-quest lists under separate colored player headings and gives the chain its own section. Titles/body use 13px text, header 14px and objectives 12px; text wraps fully rather than being clipped to one/two lines. Dependencies appear before children for acyclic branch/part graphs. Cycles keep the existing non-linear guard.
+
+A native-template scroll frame clips a full content child inside the same 300px maximum width and a screen-bounded height. Mouse wheel and scrollbar can expose every retained entry, including all active quests in the player summary. The existing 80-ID graph safety limit is retained and explicitly reported when reached; the former display-only window/condensation is removed.
+
+The panel accepts mouse input. Holding the configured modifier while crossing into the panel preserves it; a one-second grace period covers the gap, while continuing hover preserves it indefinitely. Releasing the modifier dismisses it after leaving the source. Leaving both areas expires the grace period; Always mode uses the same pointer dismissal. Closing/rebinding the source dismisses stale content. No source-row wheel handler is installed, preserving normal tracker scrolling.
+
+A content signature skips unchanged font/layout work. Scroll offsets, including native scrollbar values, survive tick/data refreshes and same-row redraws; switching to another quest resets to the top. Pane and native default-tooltip anchoring remain unchanged. All frames/scripts modified are PQF-owned.
+
+Offline cases cover complete retained long-chain rendering, wheel upper/lower clamps, fractional scrollbar offsets, live data refresh and same-row identity preservation, pointer transfer, modifier dismissal, pointer timeout, source closure and reset on a new quest. Existing chain, party comparison and both companion suites pass. Live WoW testing should verify actual font rendering, native scrollbar dragging, hover transfer across the gap, both placement modes, combat, UI scale and five-member parties.
+
 # Beta3 readability and quest-family fixes
 
 The user screenshot showed bare player ID lists and unrelated Tiger/Raptor chains in the Green Hills tooltip. Player rows now state the exact active quest title with the step/name together; repeated names include an ID and a short objective when space permits. Multiple active quests remain in the model, with a visible more-active count when condensed. The summary is no longer a bare-ID list. A nearly opaque dark fill improves contrast over inventory windows.

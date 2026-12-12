@@ -97,9 +97,21 @@ function A:BuildQuestChain(id)
         if #ordered~=#queue then simple=false end
     else simple=false end
     if not simple then
-        -- Branches are related prerequisites/follow-ups, not a fictitious sequence.
-        ordered=sorted(set)
-        table.sort(ordered,function(a,b) if a==b then return false elseif a==id then return true elseif b==id then return false else return a<b end end)
+        -- Show dependencies before their children; quest IDs are only a stable
+        -- tie breaker, not an invented sequence for branches/parts.
+        ordered={};local remaining={};local ready={}
+        for q in pairs(set) do local before=sides(q);remaining[q]=#sorted(before);if remaining[q]==0 then ready[#ready+1]=q end end
+        table.sort(ready)
+        while #ready>0 do
+            local q=table.remove(ready,1);ordered[#ordered+1]=q
+            local _,after=sides(q)
+            for _,child in ipairs(sorted(after)) do
+                remaining[child]=remaining[child]-1
+                if remaining[child]==0 then ready[#ready+1]=child;table.sort(ready) end
+            end
+        end
+        local emitted={};for _,q in ipairs(ordered) do emitted[q]=true end
+        for _,q in ipairs(sorted(set)) do if not emitted[q] then ordered[#ordered+1]=q end end
     end
     local position=1;for i,q in ipairs(ordered) do if q==id then position=i end end
     return {ids=ordered,position=position,linear=simple,truncated=truncated,linked=#ordered>1,hasParts=hasParts}
@@ -176,101 +188,163 @@ function A:QuestChainPositions(chain)
     end
     return result
 end
+function A:QuestChainTooltipEntries(chain,hovered)
+    local entries={}
+    local function add(text,role,gap) entries[#entries+1]={text=text,role=role or "body",gap=gap or 0} end
+    add("Party positions","section")
+    for _,position in ipairs(self:QuestChainPositions(chain)) do
+        local color=position.own and "|cff80ff80" or "|cff80c0ff"
+        add(color..position.name..":|r"..(position.cached and " (cached)" or ""),"player",7)
+        if #position.details==0 then add("  "..position.text,"muted")
+        else
+            for _,detail in ipairs(position.details) do
+                local step=chain.linear and chain.linked and (detail.step.." — ") or ""
+                add("  "..step..detail.title,"body")
+                if detail.objective then add("  "..detail.objective,"objective") end
+            end
+        end
+    end
+    add(chain.hasParts and "Quest parts / prerequisites" or chain.linear and "Chain steps" or "Related quests","section",14)
+    local titles={}
+    for _,id in ipairs(chain.ids) do local title=self:QuestChainTitle(id);titles[title]=(titles[title] or 0)+1 end
+    if not chain.linked then
+        add(self:QuestChainTitle(hovered),"current",7)
+        add("No confirmed chain links in the bundled data.","muted")
+    else
+        for i,id in ipairs(chain.ids) do
+            local title=self:QuestChainTitle(id)
+            local duplicate=titles[title]>1
+            local text=(id==hovered and "> " or "")..(chain.linear and (i..". ") or "")..title
+            if duplicate or not chain.linear then text=text.." #"..id end
+            add(text,id==hovered and "current" or "quest",9)
+            local holders,labels=self:QuestChainHolders(id)
+            if holders~="" then add("  On this quest: "..labels,"holders") end
+            local requirements=duplicate and self.questRequirements and self.questRequirements[id]
+            if requirements and requirements[1] then add("  "..self:DisplayText(requirements[1]),"objective") end
+        end
+        if chain.truncated then add("Additional linked quests exceed the 80-quest safety limit.","muted",9) end
+    end
+    return entries
+end
 function A:HideQuestChainTooltip(row)
     if self.chainHover and (not row or self.chainHover.row==row) then self.chainHover=nil end
     if self.chainTooltip and not self.chainHover then self.chainTooltip:Hide() end
 end
-function A:BindQuestChainHover(row,id,guid,pane)
-    if self.chainHover and self.chainHover.row==row and (row.chainQuestID~=id or row.chainOwnerGuid~=guid) then self:HideQuestChainTooltip(row) end
-    row.chainQuestID=id;row.chainOwnerGuid=guid;row.chainPane=pane
-    if row.IsMouseOver and row:IsMouseOver() and row.IsVisible and row:IsVisible() and id then
-        self.chainHover={row=row,id=id,guid=guid,pane=pane}
+function A:StartQuestChainHover(row)
+    local h=self.chainHover
+    if not h or h.row~=row or h.id~=row.chainQuestID or h.guid~=row.chainOwnerGuid then
+        h={row=row,id=row.chainQuestID,guid=row.chainOwnerGuid,pane=row.chainPane};self.chainHover=h
     end
+    h.pane=row.chainPane;h.leftSource=nil;h.leaveAt=nil
+    return h
+end
+function A:LeaveQuestChainHover(row)
+    local h=self.chainHover
+    if not h or h.row~=row then return end
+    if not self:QuestChainKeyDown() then self:HideQuestChainTooltip(row);return end
+    h.leftSource=true;h.leaveAt=GetTime()+1.0
+end
+function A:BindQuestChainHover(row,id,guid,pane)
+    if self.chainHover and self.chainHover.row==row and (self.chainHover.id~=id or self.chainHover.guid~=guid) then self:HideQuestChainTooltip(row) end
+    row.chainQuestID=id;row.chainOwnerGuid=guid;row.chainPane=pane
+    if row.IsMouseOver and row:IsMouseOver() and row.IsVisible and row:IsVisible() and id then self:StartQuestChainHover(row) end
     if row.chainHoverBound then return end
     row.chainHoverBound=true
     row:HookScript("OnEnter",function(r)
         if not r.chainQuestID then return end
-        A.chainHover={row=r,id=r.chainQuestID,guid=r.chainOwnerGuid,pane=r.chainPane}
-        A:UpdateQuestChainTooltip()
+        A:StartQuestChainHover(r);A:UpdateQuestChainTooltip()
     end)
-    row:HookScript("OnLeave",function(r) A:HideQuestChainTooltip(r) end)
-    row:HookScript("OnHide",function(r) A:HideQuestChainTooltip(r) end)
+    row:HookScript("OnLeave",function(r) A:LeaveQuestChainHover(r) end)
+    -- Visibility is checked by the ticker after transient hide/show redraws;
+    -- rebinding the pooled row to another quest still dismisses immediately.
+end
+function A:ScrollQuestChain(delta)
+    local t=self.chainTooltip
+    if not t or not t:IsVisible() then return end
+    local offset=t.scroll:GetVerticalScroll() or 0
+    t.scroll:SetVerticalScroll(math.max(0,math.min(t.maxScroll or 0,offset-delta*48)))
 end
 function A:UpdateQuestChainTooltip()
-    local h=self.chainHover
-    if not h or not h.row:IsVisible() or not self:QuestChainKeyDown() then
-        if self.chainTooltip then self.chainTooltip:Hide() end
+    local h=self.chainHover;local t=self.chainTooltip
+    if not h then if t then t:Hide() end;return end
+    if not h.row:IsVisible() or h.row.chainQuestID~=h.id or h.row.chainOwnerGuid~=h.guid then self:HideQuestChainTooltip();return end
+    if not self:QuestChainKeyDown() then
+        if h.leftSource then self:HideQuestChainTooltip() elseif t then t:Hide() end
         return
     end
-    local t=self.chainTooltip
+    if h.leftSource then
+        if t and t.IsMouseOver and t:IsMouseOver() then h.leaveAt=nil
+        elseif h.leaveAt and GetTime()>=h.leaveAt then self:HideQuestChainTooltip();return
+        elseif not h.leaveAt then h.leaveAt=GetTime()+1.0 end
+    end
     if not t then
         t=CreateFrame("Frame",nil,UIParent,"BackdropTemplate");self.chainTooltip=t;t.lines={}
-        t:SetFrameStrata("TOOLTIP");t:EnableMouse(false);t:SetClampedToScreen(true)
+        t:SetFrameStrata("TOOLTIP");t:EnableMouse(true);t:EnableMouseWheel(true);t:SetClampedToScreen(true)
         t:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",tile=true,tileSize=16,edgeSize=16,insets={left=4,right=4,top=4,bottom=4}})
-        t:SetBackdropColor(0.02,0.02,0.02,0.96);t:SetBackdropBorderColor(0.65,0.65,0.65,1)
-        -- The default-anchor helper needs only SetOwner and frame geometry.
-        -- This shim stores ownership on our frame; no native tooltip is modified.
+        t:SetBackdropColor(0.02,0.02,0.02,0.98);t:SetBackdropBorderColor(0.65,0.65,0.65,1)
+        t.title=t:CreateFontString(nil,"OVERLAY","GameFontNormal")
+        t.title:SetFont(STANDARD_TEXT_FONT,14,"");t.title:SetJustifyH("LEFT");t.title:SetPoint("TOPLEFT",10,-10)
+        t.footer=t:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
+        t.footer:SetFont(STANDARD_TEXT_FONT,11,"");t.footer:SetJustifyH("LEFT");t.footer:SetPoint("BOTTOMLEFT",10,10)
+        t.scroll=CreateFrame("ScrollFrame",nil,t,"UIPanelScrollFrameTemplate")
+        t.scroll:SetPoint("TOPLEFT",t,"TOPLEFT",10,-34);t.scroll:EnableMouseWheel(true)
+        t.child=CreateFrame("Frame",nil,t.scroll);t.scroll:SetScrollChild(t.child)
+        local function enter()
+            if A.chainHover then A.chainHover.leftSource=true;A.chainHover.leaveAt=nil end
+        end
+        local function leave()
+            if A.chainHover then A.chainHover.leftSource=true;A.chainHover.leaveAt=GetTime()+1.0 end
+        end
+        t:SetScript("OnEnter",enter);t:SetScript("OnLeave",leave)
+        t.scroll:HookScript("OnEnter",enter);t.scroll:HookScript("OnLeave",leave)
+        t:SetScript("OnMouseWheel",function(_,delta) A:ScrollQuestChain(delta) end)
+        t.scroll:SetScript("OnMouseWheel",function(_,delta) A:ScrollQuestChain(delta) end)
+        -- The native default-anchor helper only writes to this owned frame.
         function t:SetOwner(owner) self.owner=owner end
         function t:GetOwner() return self.owner end
     end
     h.chain=h.chain or self:BuildQuestChain(h.id)
     local chain=h.chain
     local width=math.max(180,math.min(300,UIParent:GetWidth()-24))
-    local maxHeight=math.max(120,UIParent:GetHeight()*0.65)
-    t:SetWidth(width)
-    local used,y=0,10
-    local function line(text,gold,muted,maxLines)
-        used=used+1;local f=t.lines[used]
-        if not f then f=t:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall");t.lines[used]=f;f:SetJustifyH("LEFT");f:SetWordWrap(true);f:SetFont(STANDARD_TEXT_FONT,12,"") end
-        f:ClearAllPoints();f:SetPoint("TOPLEFT",10,-y);f:SetWidth(width-20)
-        maxLines=maxLines or 2
-        if f.SetMaxLines then f:SetMaxLines(maxLines) end
-        f:SetText(text);f:SetTextColor(gold and 1 or muted and 0.65 or 0.9,gold and 0.82 or muted and 0.65 or 0.9,gold and 0 or muted and 0.65 or 0.9)
-        local height=math.min(maxLines*16,f:GetStringHeight())+4
-        if y+height+6>maxHeight then f:Hide();used=used-1;return false end
-        f:Show();y=y+height;return true
-    end
-    line(chain.linear and chain.linked and ("Quest chain · "..chain.position.."/"..#chain.ids) or "Quest chain",true)
-    local positions=self:QuestChainPositions(chain)
-    local perPlayer=math.max(1,math.min(3,math.floor((maxHeight-140)/(math.max(1,#positions)*100))))
-    local showObjectives=maxHeight/math.max(1,#positions)>=95
-    for _,position in ipairs(positions) do
-        local color=position.own and "|cff80ff80" or "|cff80c0ff"
-        if #position.details==0 then
-            line(color..position.name..":|r "..position.text)
-        else
-            local shown=math.min(perPlayer,#position.details)
-            for i=1,shown do
-                local detail=position.details[i]
-                local prefix=i==1 and (color..position.name..":|r ") or "  "
-                local more=i==shown and #position.details>shown and (" (+"..(#position.details-shown).." more active)") or ""
-                line(prefix..detail.step..": "..detail.title..more..(position.cached and " (cached)" or ""))
-                if detail.objective and showObjectives then line("  "..detail.objective,false,true,1) end
-            end
+    local maxHeight=math.max(140,math.min(520,UIParent:GetHeight()*0.65))
+    local entries=self:QuestChainTooltipEntries(chain,h.id)
+    local signature={width,maxHeight,h.id,self:QuestChainModifier()}
+    for _,entry in ipairs(entries) do signature[#signature+1]=entry.role..":"..entry.text end
+    signature=table.concat(signature,"\031")
+    local newContext=t.context~=h
+    if t.signature~=signature then
+        t.signature=signature
+        t:SetWidth(width);t.title:SetWidth(width-20);t.footer:SetWidth(width-20)
+        t.title:SetText(chain.linear and chain.linked and ("Quest chain · "..chain.position.."/"..#chain.ids) or "Quest chain")
+        t.title:SetTextColor(1,0.82,0)
+        local contentWidth=width-42;local y=0
+        for i,entry in ipairs(entries) do
+            local f=t.lines[i]
+            if not f then f=t.child:CreateFontString(nil,"OVERLAY","GameFontHighlight");t.lines[i]=f;f:SetJustifyH("LEFT");f:SetWordWrap(true) end
+            local role=entry.role;local heading=role=="section" or role=="current"
+            local muted=role=="muted" or role=="objective"
+            local size=role=="objective" and 12 or 13
+            f:SetFont(STANDARD_TEXT_FONT,size,"")
+            y=y+entry.gap
+            f:ClearAllPoints();f:SetPoint("TOPLEFT",t.child,"TOPLEFT",0,-y);f:SetWidth(contentWidth)
+            f:SetText(entry.text);f:SetTextColor(heading and 1 or muted and 0.7 or 0.95,heading and 0.82 or muted and 0.7 or 0.95,heading and 0 or muted and 0.7 or 0.95)
+            f:Show();y=y+f:GetStringHeight()+4
         end
+        for i=#entries+1,#t.lines do t.lines[i]:Hide() end
+        t.contentHeight=math.max(1,y+4);t.child:SetSize(contentWidth,t.contentHeight)
+        t.viewportHeight=math.min(math.max(60,maxHeight-64),math.max(60,t.contentHeight))
+        t.scroll:SetSize(contentWidth,t.viewportHeight);t:SetHeight(t.viewportHeight+64)
+        t.maxScroll=math.max(0,t.contentHeight-t.viewportHeight)
+        local key=self:QuestChainModifier()
+        local names={SHIFT="Shift",CTRL="Ctrl",ALT="Alt"}
+        local scrollHint=key=="ALWAYS" and "Mouse wheel to scroll" or ("Hold "..(names[key] or "modifier").." · Scroll here")
+        t.footer:SetText(t.maxScroll>0 and scrollHint or "Players are shown beneath each step")
+        t.footer:SetTextColor(0.7,0.7,0.7)
     end
-    if not chain.linked then
-        line(self:QuestChainTitle(h.id),true)
-        line("No confirmed chain links in the bundled data.",false,true)
-    else
-        if not chain.linear then line(chain.hasParts and "Prerequisites / quest parts" or "Related prerequisites / follow-ups",false,true) end
-        local count=math.max(1,math.min(10,math.floor((maxHeight-y-90)/110)))
-        local start=math.max(1,chain.position-math.floor(count/2));start=math.min(start,math.max(1,#chain.ids-count+1))
-        if start>1 then line("… "..(start-1).." earlier steps",false,true) end
-        local titles={};for _,id in ipairs(chain.ids) do local name=self:QuestChainTitle(id);titles[name]=(titles[name] or 0)+1 end
-        local finish=math.min(#chain.ids,start+count-1)
-        for i=start,finish do
-            local id=chain.ids[i];local title=self:QuestChainTitle(id)
-            local prefix=id==h.id and "> " or ""
-            local holders,holderLabels=self:QuestChainHolders(id)
-            line(prefix..(chain.linear and (i..". ") or "")..title..((titles[title]>1 or not chain.linear) and (" #"..id) or ""),id==h.id)
-            if titles[title]>1 and self.questRequirements and self.questRequirements[id] then line(self:DisplayText(self.questRequirements[id][1] or ""),false,true) end
-            if holders~="" then line(holderLabels) end
-        end
-        if finish<#chain.ids or chain.truncated then line("… more linked quests",false,true) end
-    end
-    for i=used+1,#t.lines do t.lines[i]:Hide() end
-    t:SetHeight(math.min(maxHeight,y+6));t:ClearAllPoints()
+    if newContext then t.context=h;t.scroll:SetVerticalScroll(0)
+    else t.scroll:SetVerticalScroll(math.max(0,math.min(t.maxScroll,t.scroll:GetVerticalScroll() or 0))) end
+    t:ClearAllPoints()
+
     if self.db.questChainPosition=="tooltip" and type(GameTooltip_SetDefaultAnchor)=="function" then
         local ok=pcall(GameTooltip_SetDefaultAnchor,t,UIParent)
         if not ok then t:SetPoint("BOTTOMRIGHT",UIParent,"BOTTOMRIGHT",-16,16) end

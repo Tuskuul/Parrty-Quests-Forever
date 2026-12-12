@@ -170,7 +170,7 @@ function A:InitSettings()
     check("zones","Group by zone","Organizes quests into collapsible zone headings.",function() return A.db.groupByZone end,function(v) A:SetGroupByZone(v) end)
     check("requestShares","Double-click to request a quest share","Checks known eligibility before whispering the quest owner.",function() return A.db.requestShares~=false end,function(v) A.db.requestShares=v end)
     section("Quest-chain hover")
-    text("Hold a modifier over a quest to see linked steps and known party positions. Repeated titles show IDs and a short objective. Branches remain separate; earlier completion is not assumed.")
+    text("Hold a modifier over a quest to see linked steps and known party positions. Keep it held and move into the panel to scroll longer chains. Repeated titles show IDs and a short objective. Branches remain separate; earlier completion is not assumed.")
     for _,option in ipairs({{"SHIFT","Shift (default)"},{"CTRL","Ctrl"},{"ALT","Alt"},{"ALWAYS","Always show"},{"OFF","Off"}}) do
         local value,label=option[1],option[2]
         check("chainKey"..value,label,"",function() return A:QuestChainModifier()==value end,function() A.db.questChainModifier=value end,true)

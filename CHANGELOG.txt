@@ -1,3 +1,10 @@
+Party Quests Forever 1.2.2-beta4
+
+Quest-chain panels now use clear player headings, indented quest titles, larger text and more spacing, without repeating Active quest on every line.
+Long chains and multiple active quests can be read in a fixed-height scroll panel with a scrollbar and mouse-wheel support. No display-only step limit or more-linked-quests condensation hides the remaining retained entries.
+Keep the configured modifier held and move into the panel to scroll. It stays open while you read, preserves scrolling through updates, and closes when you release the modifier or leave both hover areas. Always mode closes after leaving the panel/source.
+Branched quests and chapter parts now appear in dependency order. Pane docking remains the default; the optional native tooltip-area anchor is unchanged. Width remains capped at 300 UI pixels.
+
 Party Quests Forever 1.2.2-beta3
 
 Chain tooltips now show each player's actual quest title beside their name and step, rather than a bare list of quest IDs. Repeated titles also include the ID and a short objective; the background is darker for readability over other windows.
