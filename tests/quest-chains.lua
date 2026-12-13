@@ -199,3 +199,30 @@ B.own={[339]={}};B.members.yuri.quests={[341]={}}
 local parts=B:BuildQuestChain(338)
 assert(B:QuestChainPositions(parts)[2].comparison.label=='Same point','parallel chapters were given an invented direction')
 print('PASS: all-party comparison, explicit-chain priority, multiple active steps, real chain regressions; ID-based same-title chains, branch/cycle/uncertainty guards, bounded traversal, owner positions, all modifier modes, compact pane/default-container anchors and pooled hover cleanup')
+-- Chat snapshots compare the actual viewer with a publisher outside the party.
+B.own={[423]={}};B.members.yuri.quests={[98298]={}}
+local ownBefore,membersBefore=B.own,B.members
+local snapshot={owner='Publisher-Realm',quests={[99]={title="Arugal's Folly"}},created=123}
+positions=B:QuestChainPositions(arugal,snapshot)
+assert(#positions==2 and positions[2].name=='Publisher-Realm' and positions[2].comparison.label=='2 steps ahead')
+assert(B:SharedQuestChainComparison(99).label=='2 steps behind','recipient badge reversed the viewer perspective')
+assert(B:QuestChainHolders(99,snapshot)=='Publisher-Realm','snapshot holder omitted or current party leaked in')
+B.own={[98298]={}};assert(B:SharedQuestChainComparison(99).label=='1 step ahead','second viewer reused sender comparison')
+B.own={[99]={}};assert(B:SharedQuestChainComparison(99).label=='Same point')
+B.own={};assert(not B:SharedQuestChainComparison(99),'absent quest guessed as behind')
+B.own=ownBefore;B.ownReadError=true;assert(not B:SharedQuestChainComparison(99),'unreadable own log used for badge');B.ownReadError=nil
+assert(B.own==ownBefore and B.members==membersBefore and snapshot.quests[99] and not snapshot.quests[423],'snapshot comparison mutated logs')
+local entries=B:QuestChainTooltipEntries(arugal,99,snapshot)
+local publisher=false
+for _,entry in ipairs(entries) do
+ assert(not entry.text:find('Yuri',1,true),'party state leaked into external snapshot hover')
+ if entry.role=='player' and entry.text:find('Publisher-Realm',1,true) then publisher=true end
+end
+assert(publisher,'publisher missing from shared hover')
+-- Reusing one row for the same quest in another snapshot dismisses old context.
+row:Show();A:BindQuestChainHover(row,2,nil,pane,snapshot);row.scripts.OnEnter(row)
+assert(A.chainHover.snapshot==snapshot)
+local another={owner='Someone else',quests={[2]={}}}
+A:BindQuestChainHover(row,2,nil,pane,another);assert(not A.chainHover,'old publisher context survived pooled row reuse')
+row.scripts.OnEnter(row);assert(A.chainHover.snapshot==another)
+print('PASS: recipient-relative shared badges, external snapshot owner/holders, unknown/unreadable guards, no source mutation and pooled snapshot identity')

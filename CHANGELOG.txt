@@ -1,3 +1,9 @@
+Party Quests Forever 1.2.2-beta6
+
+Shared quest-log and shareable-offer links now show a compact viewer-relative chain comparison beneath each quest: You: 2 steps ahead, You: 1 step behind, or Same point.
+The configured chain-hover modifier also works in shared logs, received quest offers, and the Select quests / Open shareable lists. Shared hovers compare your current log with the named owner's published snapshot, including owners outside your party. Each recipient calculates their own comparison; snapshots remain snapshots, and selected/offer links expose only their selected quests.
+Missing or unreadable active progress is not guessed as ahead/behind. Existing compact, scrollable chain display and placement options apply. Quest sharing permissions and acceptance rules are unchanged.
+
 Party Quests Forever 1.2.2-beta5
 
 Party members now show a colored comparison beside their names: 2 steps ahead, 1 step behind, or Same point, relative to your furthest known active chain step.

@@ -130,21 +130,24 @@ function A:QuestChainKeyDown()
     if type(fn)~="function" then return false end
     local ok,value=pcall(fn);return ok and not self.secret(value) and value==true
 end
-function A:QuestChainTitle(id)
+function A:QuestChainTitle(id,snapshot)
     local own=self.own[id]
     local title=own and own.title
     if not title then
         for _,m in pairs(self.members) do if m.quests and m.quests[id] and m.quests[id].title then title=m.quests[id].title;break end end
     end
+    title=title or (snapshot and snapshot.quests and snapshot.quests[id] and snapshot.quests[id].title)
     title=title or (self.questChainTitles or {})[id]
     if not title and self.QuestTitle then title=self:QuestTitle(id) end
     return self:DisplayText(title or (self.questChainTitles or {})[id] or ("Quest #"..id))
 end
-function A:QuestChainHolders(id)
+function A:QuestChainHolders(id,snapshot)
+    if type(snapshot)~="table" then snapshot=nil end
     local names,labels={},{}
     if self.own[id] then names[#names+1]="You";labels[#labels+1]="|cff80ff80You|r" end
     local members={}
-    for _,m in pairs(self.members) do
+    local sources=snapshot and {{name=snapshot.displayOwner or snapshot.owner or "Shared log",quests=snapshot.quests}} or self.members
+    for _,m in pairs(sources) do
         if m.quests and m.quests[id] then members[#members+1]=self:DisplayText(m.name or m.fullName or "Party member") end
     end
     table.sort(members)
@@ -203,15 +206,21 @@ function A:CompareQuestChainPositions(own,other,chain,ranks)
     local word=count==1 and "step" or "steps"
     return {state=delta>0 and "ahead" or "behind",delta=delta,label=count.." "..word..(delta>0 and " ahead" or " behind")}
 end
-function A:QuestChainPositions(chain)
+function A:SharedQuestChainComparison(id)
+    local chain=self:BuildQuestChain(id)
+    local own={ids={},cached=self.ownReadError==true}
+    for _,questID in ipairs(chain.ids) do if self.own[questID] then own.ids[#own.ids+1]=questID end end
+    return self:CompareQuestChainPositions({ids={id}},own,chain)
+end
+function A:QuestChainPositions(chain,snapshot)
     local result={};local titles={}
-    for _,id in ipairs(chain.ids) do local title=self:QuestChainTitle(id);titles[title]=(titles[title] or 0)+1 end
+    for _,id in ipairs(chain.ids) do local title=self:QuestChainTitle(id,snapshot);titles[title]=(titles[title] or 0)+1 end
     local function add(name,quests,own,cached)
         local steps,ids,details={},{},{}
         for i,id in ipairs(chain.ids) do
             if quests and quests[id] then
                 steps[#steps+1]=i;ids[#ids+1]=id
-                local title=self:QuestChainTitle(id)
+                local title=self:QuestChainTitle(id,snapshot)
                 local duplicate=titles[title]>1
                 local objective=duplicate and self.questRequirements and self.questRequirements[id] and self.questRequirements[id][1]
                 local step=chain.linear and chain.linked and ("Step "..i.."/"..#chain.ids) or "Active quest"
@@ -229,7 +238,8 @@ function A:QuestChainPositions(chain)
     end
     add("You",self.own,true,self.ownReadError==true)
     local members={}
-    for guid,m in pairs(self.members) do members[#members+1]={guid=guid,member=m} end
+    local sources=snapshot and {{name=snapshot.displayOwner or snapshot.owner or "Shared log",quests=snapshot.quests}} or self.members
+    for guid,m in pairs(sources) do members[#members+1]={guid=guid,member=m} end
     table.sort(members,function(a,b)
         local x=self:DisplayText(a.member.name or a.member.fullName or "Party member")
         local y=self:DisplayText(b.member.name or b.member.fullName or "Party member")
@@ -243,11 +253,12 @@ function A:QuestChainPositions(chain)
     for i=2,#result do result[i].comparison=self:CompareQuestChainPositions(result[1],result[i],chain,ranks) end
     return result
 end
-function A:QuestChainTooltipEntries(chain,hovered)
+function A:QuestChainTooltipEntries(chain,hovered,snapshot)
     local entries={}
     local function add(text,role,gap) entries[#entries+1]={text=text,role=role or "body",gap=gap or 0} end
-    add("Party positions","section")
-    for _,position in ipairs(self:QuestChainPositions(chain)) do
+    add(snapshot and "Shared log comparison" or "Party positions","section")
+    if snapshot then add("Owner position is from the shared snapshot.","muted") end
+    for _,position in ipairs(self:QuestChainPositions(chain,snapshot)) do
         local color=position.own and "|cff80ff80" or "|cff80c0ff"
         local comparison=position.comparison
         local badge=""
@@ -267,18 +278,18 @@ function A:QuestChainTooltipEntries(chain,hovered)
     end
     add(chain.hasParts and "Quest parts / prerequisites" or chain.linear and "Chain steps" or "Related quests","section",14)
     local titles={}
-    for _,id in ipairs(chain.ids) do local title=self:QuestChainTitle(id);titles[title]=(titles[title] or 0)+1 end
+    for _,id in ipairs(chain.ids) do local title=self:QuestChainTitle(id,snapshot);titles[title]=(titles[title] or 0)+1 end
     if not chain.linked then
-        add(self:QuestChainTitle(hovered),"current",7)
+        add(self:QuestChainTitle(hovered,snapshot),"current",7)
         add("No additional steps listed.","muted")
     else
         for i,id in ipairs(chain.ids) do
-            local title=self:QuestChainTitle(id)
+            local title=self:QuestChainTitle(id,snapshot)
             local duplicate=titles[title]>1
             local text=(id==hovered and "> " or "")..(chain.linear and (i..". ") or "")..title
             if duplicate or not chain.linear then text=text.." #"..id end
             add(text,id==hovered and "current" or "quest",9)
-            local holders,labels=self:QuestChainHolders(id)
+            local holders,labels=self:QuestChainHolders(id,snapshot)
             if holders~="" then add("  On this quest: "..labels,"holders") end
             local requirements=duplicate and self.questRequirements and self.questRequirements[id]
             if requirements and requirements[1] then add("  "..self:DisplayText(requirements[1]),"objective") end
@@ -293,8 +304,8 @@ function A:HideQuestChainTooltip(row)
 end
 function A:StartQuestChainHover(row)
     local h=self.chainHover
-    if not h or h.row~=row or h.id~=row.chainQuestID or h.guid~=row.chainOwnerGuid then
-        h={row=row,id=row.chainQuestID,guid=row.chainOwnerGuid,pane=row.chainPane};self.chainHover=h
+    if not h or h.row~=row or h.id~=row.chainQuestID or h.guid~=row.chainOwnerGuid or h.snapshot~=row.chainSnapshot then
+        h={row=row,id=row.chainQuestID,guid=row.chainOwnerGuid,pane=row.chainPane,snapshot=row.chainSnapshot};self.chainHover=h
     end
     h.pane=row.chainPane;h.leftSource=nil;h.leaveAt=nil
     return h
@@ -305,9 +316,9 @@ function A:LeaveQuestChainHover(row)
     if not self:QuestChainKeyDown() then self:HideQuestChainTooltip(row);return end
     h.leftSource=true;h.leaveAt=GetTime()+1.0
 end
-function A:BindQuestChainHover(row,id,guid,pane)
-    if self.chainHover and self.chainHover.row==row and (self.chainHover.id~=id or self.chainHover.guid~=guid) then self:HideQuestChainTooltip(row) end
-    row.chainQuestID=id;row.chainOwnerGuid=guid;row.chainPane=pane
+function A:BindQuestChainHover(row,id,guid,pane,snapshot)
+    if self.chainHover and self.chainHover.row==row and (self.chainHover.id~=id or self.chainHover.guid~=guid or self.chainHover.snapshot~=snapshot) then self:HideQuestChainTooltip(row) end
+    row.chainQuestID=id;row.chainOwnerGuid=guid;row.chainPane=pane;row.chainSnapshot=snapshot
     if row.IsMouseOver and row:IsMouseOver() and row.IsVisible and row:IsVisible() and id then self:StartQuestChainHover(row) end
     if row.chainHoverBound then return end
     row.chainHoverBound=true
@@ -328,7 +339,7 @@ end
 function A:UpdateQuestChainTooltip()
     local h=self.chainHover;local t=self.chainTooltip
     if not h then if t then t:Hide() end;return end
-    if not h.row:IsVisible() or h.row.chainQuestID~=h.id or h.row.chainOwnerGuid~=h.guid then self:HideQuestChainTooltip();return end
+    if not h.row:IsVisible() or h.row.chainQuestID~=h.id or h.row.chainOwnerGuid~=h.guid or h.row.chainSnapshot~=h.snapshot then self:HideQuestChainTooltip();return end
     if not self:QuestChainKeyDown() then
         if h.leftSource then self:HideQuestChainTooltip() elseif t then t:Hide() end
         return
@@ -368,7 +379,7 @@ function A:UpdateQuestChainTooltip()
     local chain=h.chain
     local width=math.max(180,math.min(300,UIParent:GetWidth()-24))
     local maxHeight=math.max(140,math.min(520,UIParent:GetHeight()*0.65))
-    local entries=self:QuestChainTooltipEntries(chain,h.id)
+    local entries=self:QuestChainTooltipEntries(chain,h.id,h.snapshot)
     local signature={width,maxHeight,h.id,self:QuestChainModifier()}
     for _,entry in ipairs(entries) do signature[#signature+1]=entry.role..":"..entry.text end
     signature=table.concat(signature,"\031")

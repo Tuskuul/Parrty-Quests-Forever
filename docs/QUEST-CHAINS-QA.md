@@ -49,3 +49,9 @@ Graph traversal is bounded to 80 IDs and cached per hover; visible windows are b
 Offline verification: chain identity/order, branches, cycles, uncertain links, unknown quests, bounded traversal, repeated titles, owner isolation, all modifier modes, stationary modifier changes, pooled row cleanup, pane placement and moved default-container anchoring. Existing Questie/Questline companion suites load the new module. Bundled graph: 3090 nodes, 2521 edges. Example 12 is a three-step chain; 1274 is a 17-step chain. These are offline data checks, not client gameplay tests.
 
 Live QA: test default pane placement at 1080p, UI scale changes, long/same-name and branching chains, stationary Shift press/release, both companion tabs and separate window, combat, closing/scrolling/reusing rows, and moving the tooltip anchor in Edit Mode while Tooltip area is selected. Check custom quests against server behavior where metadata is incomplete. No new protected actions, native tracker writes, quest history probes, addon messages or aura queries are introduced.
+
+## Shared-log / shareable integration (beta6)
+
+Offline checks cover recipient-relative row badges, external owners, snapshot-only holders, changing viewers, absent/unreadable own progress, preservation of own/member/snapshot data, modifier hover on pooled rows, and replacing a snapshot without retaining the old owner. Existing transfer and offer-security suites pass.
+
+Live QA: send a full log, a selected log and an offer link to viewers at different chain steps, including a viewer outside the party. Check the inline You badge and configured modifier hover, both placement settings and long-chain scrolling. Reopen/recolor lists and check hover remains active. Confirm normal offer requirements, click-to-request and selection controls still work. Verify with default tracker, Questie and Questline; no in-game or gamepad validation was performed for this change.
