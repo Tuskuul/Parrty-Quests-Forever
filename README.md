@@ -9,6 +9,8 @@ Choose a Blizzard-styled tracker sidebar or a separate resizable window, combine
 
 ## Current build
 
+**Beta 1.2.2-beta5** adds **2 steps ahead**, **1 step behind**, and **Same point** badges beside party names in chain tooltips, comparing known active progression with yours. The bundled chain import now applies corrected Forever links and names, restoring Arugal's Folly and its added step. Acceptance restrictions stay separate from chain display.
+
 **Beta 1.2.2-beta4**: quest chains use a narrow scroll panel with larger text, separate player headings and indented quest titles. Keep the selected modifier held, move into the panel, and use the scrollbar or mouse wheel to read the full retained chain. Scroll position survives normal updates; a new quest starts at the top. Release the modifier or move away from both areas to close it. Shift and pane docking remain the defaults; the native Tooltip area option still follows Edit Mode.
 
 **Beta 1.2.2-beta1**: hold Shift over a Party Quests quest row to see its chain and known log positions. Under **Quest-chain hover**, choose Shift/Ctrl/Alt/Always/Off and **Docked to pane (default)** or **Tooltip area**. Tooltip area follows the native tooltip anchor, including Edit Mode placement. Compact tooltips wrap text and condense long chains around the hovered step. Repeated names show IDs/objectives; branched dependencies are labeled separately and earlier completion is not guessed. The separate window and both tracker companions use the same host feature.

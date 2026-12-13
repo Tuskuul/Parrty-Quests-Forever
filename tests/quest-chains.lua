@@ -102,7 +102,7 @@ for i=100,220 do A.questEligibility[i]={next=i+1} end
 A.chainGraph=nil;c=A:BuildQuestChain(150);assert(c.truncated and #c.ids<=80,'unbounded graph traversal')
 -- Real bundled data: explicit chain links win over sibling unlock prerequisites.
 local B={own={[604]={}},members={yuri={name='Yuri',quests={[597]={}}}},db={}}
-for _,file in ipairs({'QuestEligibility.lua','QuestChainTitles.lua','QuestChains.lua'}) do assert(loadfile(file))('SimplyPartyQuests',B) end
+for _,file in ipairs({'QuestEligibility.lua','QuestChainData.lua','QuestChainTitles.lua','QuestChains.lua'}) do assert(loadfile(file))('SimplyPartyQuests',B) end
 function B:DisplayText(s) return tostring(s or '') end
 local blood=B:BuildQuestChain(604)
 assert(blood.linear and #blood.ids==5 and blood.position==4,'explicit chain diluted by sibling unlocks')
@@ -173,4 +173,29 @@ t.mouseOver=false;now=now+1.1;A:UpdateQuestChainTooltip();assert(not A.chainHove
 -- Moving to another quest starts at the top; closing the source dismisses it.
 A:BindQuestChainHover(row,2,nil,pane);row.scripts.OnEnter(row);assert(t.scroll:GetVerticalScroll()==0)
 row:Hide();A:UpdateQuestChainTooltip();assert(not A.chainHover and not t.visible)
+-- Relative badges use the corrected progression and actual active IDs.
+local arugal=B:BuildQuestChain(99)
+assert(arugal.linear and #arugal.ids==6 and arugal.ids[1]==421 and arugal.ids[6]==98298,'corrected Arugal chain was discarded by acceptance uncertainty')
+B.own={[423]={}};B.members.yuri.quests={[99]={}}
+positions=B:QuestChainPositions(arugal)
+assert(positions[2].comparison.state=='ahead' and positions[2].comparison.delta==2 and positions[2].comparison.label=='2 steps ahead')
+B.members.yuri.quests={[422]={}};positions=B:QuestChainPositions(arugal)
+assert(positions[2].comparison.label=='1 step behind')
+B.members.yuri.quests={[423]={}};positions=B:QuestChainPositions(arugal)
+assert(positions[2].comparison.label=='Same point')
+B.members.yuri.quests={[98298]={}};positions=B:QuestChainPositions(arugal)
+assert(positions[2].details[1].title:find("Arugal's Folly",1,true) and positions[2].comparison.label=='3 steps ahead','Forever-added step not ranked/named')
+local labels=B:QuestChainTooltipEntries(arugal,99);local badge=false
+for _,entry in ipairs(labels) do if entry.role=='player' and entry.text:find('[3 steps ahead]',1,true) then badge=true end end
+assert(badge,'relative badge omitted from player heading')
+B.members.yuri.quests={};assert(not B:QuestChainPositions(arugal)[2].comparison,'absence guessed as before/after the player')
+B.members.yuri.quests={[99]={}};B.members.yuri.connected=false
+assert(not B:QuestChainPositions(arugal)[2].comparison,'offline cached state claimed a live relative position')
+B.members.yuri.connected=true
+B.own={[423]={},[424]={}};B.members.yuri.quests={[99]={}}
+assert(B:QuestChainPositions(arugal)[2].comparison.label=='1 step ahead','multiple active entries did not use furthest known stage')
+-- Parallel parts occupy the same progression stage, rather than an ID order.
+B.own={[339]={}};B.members.yuri.quests={[341]={}}
+local parts=B:BuildQuestChain(338)
+assert(B:QuestChainPositions(parts)[2].comparison.label=='Same point','parallel chapters were given an invented direction')
 print('PASS: all-party comparison, explicit-chain priority, multiple active steps, real chain regressions; ID-based same-title chains, branch/cycle/uncertainty guards, bounded traversal, owner positions, all modifier modes, compact pane/default-container anchors and pooled hover cleanup')

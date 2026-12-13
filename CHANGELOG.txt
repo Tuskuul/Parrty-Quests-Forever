@@ -1,3 +1,9 @@
+Party Quests Forever 1.2.2-beta5
+
+Party members now show a colored comparison beside their names: 2 steps ahead, 1 step behind, or Same point, relative to your furthest known active chain step.
+Corrected the quest-chain import to apply QuestieDB's generated-base, trace and authored Forever progression corrections independently of quest-acceptance restrictions. This restores chains such as Arugal's Folly, including its Forever-added step, and adds corrected quest names.
+Parallel prerequisites/parts use their progression stage rather than quest-ID order. Missing active player state or offline cached logs are not guessed as ahead/behind. Scrolling, compact width and placement settings remain unchanged.
+
 Party Quests Forever 1.2.2-beta4
 
 Quest-chain panels now use clear player headings, indented quest titles, larger text and more spacing, without repeating Active quest on every line.

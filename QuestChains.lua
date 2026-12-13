@@ -3,16 +3,17 @@ local function valid(id) return type(id)=="number" and id>0 and id%1==0 end
 function A:QuestChainGraph()
     if self.chainGraph then return self.chainGraph end
     local g={}
+    local data=self.questChainData or self.questEligibility or {}
     local function node(id) g[id]=g[id] or {before={},after={},chainBefore={},chainAfter={},parts={}};return g[id] end
     local function edge(a,b,explicit,part)
         if not valid(a) or not valid(b) or a==b then return end
-        local ra,rb=self.questEligibility[a],self.questEligibility[b]
+        local ra,rb=data[a],data[b]
         if (ra and ra.uncertain) or (rb and rb.uncertain) then return end
         node(a).after[b]=true;node(b).before[a]=true
         if explicit then node(a).chainAfter[b]=true;node(b).chainBefore[a]=true end
         if part then node(a).parts[b]=true end
     end
-    for id,r in pairs(self.questEligibility or {}) do
+    for id,r in pairs(data) do
         if not r.uncertain then
             if valid(r.next) then edge(id,r.next,true) end
             if valid(r.parent) then edge(r.parent,id,false,true) end
@@ -46,7 +47,7 @@ function A:BuildQuestChain(id)
             local q=family[at];at=at+1
             local linked={}
             for child in pairs((g[q] or {}).parts or {}) do linked[child]=true end
-            local parent=(self.questEligibility[q] or {}).parent
+            local parent=((self.questChainData or self.questEligibility or {})[q] or {}).parent
             if valid(parent) and g[parent] and g[parent].parts[q] then linked[parent]=true end
             for _,other in ipairs(sorted(linked)) do
                 if not set[other] then
@@ -150,6 +151,58 @@ function A:QuestChainHolders(id)
     for _,name in ipairs(members) do names[#names+1]=name;labels[#labels+1]="|cff80c0ff"..name.."|r" end
     return table.concat(names,", "),table.concat(labels,", ")
 end
+function A:QuestChainRanks(chain)
+    local ranks={}
+    if chain.linear and not chain.truncated then
+        for i,id in ipairs(chain.ids) do ranks[id]=i end
+        return ranks
+    end
+    local graph=self:QuestChainGraph();local included={};local incoming={};local ready={}
+    for _,id in ipairs(chain.ids) do included[id]=true end
+    for _,id in ipairs(chain.ids) do
+        local count=0
+        for before in pairs((graph[id] or {}).before or {}) do if included[before] then count=count+1 end end
+        incoming[id]=count
+        if count==0 then ready[#ready+1]=id;ranks[id]=1 end
+    end
+    local processed=0
+    while #ready>0 do
+        local id=table.remove(ready);processed=processed+1
+        for nextID in pairs((graph[id] or {}).after or {}) do
+            if included[nextID] then
+                ranks[nextID]=math.max(ranks[nextID] or 1,(ranks[id] or 1)+1)
+                incoming[nextID]=incoming[nextID]-1
+                if incoming[nextID]==0 then ready[#ready+1]=nextID end
+            end
+        end
+    end
+    -- Cyclic/incomplete components cannot supply trustworthy distances.
+    if processed~=#chain.ids or chain.truncated then return {} end
+    return ranks
+end
+function A:CompareQuestChainPositions(own,other,chain,ranks)
+    if own.cached or other.cached or #own.ids==0 or #other.ids==0 then return nil end
+    ranks=ranks or self:QuestChainRanks(chain)
+    local function furthest(position)
+        local rank
+        for _,id in ipairs(position.ids) do
+            if not ranks[id] then return nil end
+            rank=math.max(rank or 0,ranks[id])
+        end
+        return rank
+    end
+    local mine,theirs=furthest(own),furthest(other)
+    if not mine or not theirs then
+        -- Exact ID identity is still meaningful without inferred history.
+        if #own.ids==1 and #other.ids==1 and own.ids[1]==other.ids[1] then return {state="same",delta=0,label="Same point"} end
+        return nil
+    end
+    local delta=theirs-mine
+    if delta==0 then return {state="same",delta=0,label="Same point"} end
+    local count=math.abs(delta)
+    local word=count==1 and "step" or "steps"
+    return {state=delta>0 and "ahead" or "behind",delta=delta,label=count.." "..word..(delta>0 and " ahead" or " behind")}
+end
 function A:QuestChainPositions(chain)
     local result={};local titles={}
     for _,id in ipairs(chain.ids) do local title=self:QuestChainTitle(id);titles[title]=(titles[title] or 0)+1 end
@@ -186,6 +239,8 @@ function A:QuestChainPositions(chain)
     for _,entry in ipairs(members) do
         local m=entry.member;add(self:DisplayText(m.name or m.fullName or "Party member"),m.quests,false,m.connected==false)
     end
+    local ranks=self:QuestChainRanks(chain)
+    for i=2,#result do result[i].comparison=self:CompareQuestChainPositions(result[1],result[i],chain,ranks) end
     return result
 end
 function A:QuestChainTooltipEntries(chain,hovered)
@@ -194,7 +249,13 @@ function A:QuestChainTooltipEntries(chain,hovered)
     add("Party positions","section")
     for _,position in ipairs(self:QuestChainPositions(chain)) do
         local color=position.own and "|cff80ff80" or "|cff80c0ff"
-        add(color..position.name..":|r"..(position.cached and " (cached)" or ""),"player",7)
+        local comparison=position.comparison
+        local badge=""
+        if comparison then
+            local tint=comparison.state=="ahead" and "|cff80ff80" or comparison.state=="behind" and "|cffffbf60" or "|cffdddddd"
+            badge=" "..tint.."["..comparison.label.."]|r"
+        end
+        add(color..position.name..":|r"..badge..(position.cached and " (cached)" or ""),"player",7)
         if #position.details==0 then add("  "..position.text,"muted")
         else
             for _,detail in ipairs(position.details) do
@@ -209,7 +270,7 @@ function A:QuestChainTooltipEntries(chain,hovered)
     for _,id in ipairs(chain.ids) do local title=self:QuestChainTitle(id);titles[title]=(titles[title] or 0)+1 end
     if not chain.linked then
         add(self:QuestChainTitle(hovered),"current",7)
-        add("No confirmed chain links in the bundled data.","muted")
+        add("No additional steps listed.","muted")
     else
         for i,id in ipairs(chain.ids) do
             local title=self:QuestChainTitle(id)
