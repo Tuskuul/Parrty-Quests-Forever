@@ -95,17 +95,18 @@ function A:ShowQuestShareSelection(offers)
                 if row:GetChecked() then f.selected[row.questID]=true else f.selected[row.questID]=nil end
                 A:UpdateQuestShareSelection()
             end)
+            b:SetScript("OnEnter",function(row)
+                if row.missingNames and #row.missingNames>0 and GameTooltip then
+                    GameTooltip:SetOwner(row,"ANCHOR_RIGHT");GameTooltip:SetText("Not currently on this quest")
+                    for _,name in ipairs(row.missingNames) do GameTooltip:AddLine(name,1,1,1) end
+                    GameTooltip:Show()
+                end
+            end)
+            b:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
             f.rows[i]=b
         end
         b.questID=q.id;b:SetChecked(false)
-        b:SetScript("OnEnter",function(row)
-            if row.missingNames and #row.missingNames>0 and GameTooltip then
-                GameTooltip:SetOwner(row,"ANCHOR_RIGHT");GameTooltip:SetText("Not currently on this quest")
-                for _,name in ipairs(row.missingNames) do GameTooltip:AddLine(name,1,1,1) end
-                GameTooltip:Show()
-            end
-        end)
-        b:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
+        if A.BindQuestChainHover then A:BindQuestChainHover(b,q.id,nil,f) end
         b.caption:SetText(A:QuestTitleText(q.id,q.title,true)..(q.ready and (" "..A:QuestDialogColorCode("ready").."[Ready]|r") or ""))
         b:ClearAllPoints();b:SetPoint("TOPLEFT",0,-y);b:Show()
         y=y+math.max(40,b.caption:GetStringHeight()+16)

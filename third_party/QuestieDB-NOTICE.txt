@@ -21,3 +21,9 @@ quest chains, flags and special restrictions) from the same snapshot. Known
 eligibility corrections are conservatively marked uncertain rather than
 interpreting upstream runtime expressions. Regenerate with tools/build_eligibility.py.
 This metadata is separate from objectives and cannot guarantee server acceptance.
+
+QuestChainData.lua and QuestChainTitles.lua adapt static progression links and
+quest names from the same snapshot, applying generated-base, trace and authored
+Forever static corrections. Regenerate together with tools/build_chain_data.py
+(or tools/build_chain_titles.py). Acceptance-rule uncertainty is not used to
+discard corrected progression links. Player progress is not imported.

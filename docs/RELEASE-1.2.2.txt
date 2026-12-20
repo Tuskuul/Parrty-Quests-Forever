@@ -1,0 +1,19 @@
+Party Quests Forever 1.2.2
+
+Quest chains and party positions
+- Hold Shift over a quest to see its chain, your active quests and each party member's known position. Available in the Party Quests pane, separate window, Questie and Questline companion views.
+- Player headings show clear quest titles and colored comparisons such as 2 steps ahead, 1 step behind or Same point. Repeated quest names include IDs and objective details to distinguish their steps.
+- Longer chains use a compact scrollable panel with larger text, spacing, mouse-wheel support and a scrollbar. Hold the configured modifier while moving into the panel to scroll; normal updates preserve your scroll position.
+- Docked to pane is the default. Settings also offer Tooltip area, which follows the normal tooltip anchor and its Edit Mode location. Modifier choices are Shift (default), Ctrl, Alt, Always and Off.
+
+Shared logs and quest offers
+- Shared quest logs and shareable-offer links show your own ahead/behind comparison beneath each quest. Each recipient calculates their own position against the shared quest.
+- Chain hover also works in shared logs, received offers and the Select quests / Open shareable lists. The sender is named and their snapshot is kept separate from your current party data, including when they are outside your party.
+
+Chain data and accuracy
+- Applied corrected QuestieDB Forever progression links and quest names, including Arugal's Folly and its Forever-added step.
+- Explicit chain links take priority over unrelated side unlocks. Chapter quests and parallel prerequisites stay together without being presented as a false linear sequence.
+- Missing, unreadable or offline cached progress is not guessed as ahead/behind, and absence does not imply completed history.
+
+Promotes the tested 1.2.2 beta series to full release. Existing settings and the SimplyPartyQuests installation folder are preserved. Questie and Questline companion addons remain separate installs.
+For WoW Forever 1.60.1 (interface 16001).

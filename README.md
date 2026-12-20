@@ -9,6 +9,14 @@ Choose a Blizzard-styled tracker sidebar or a separate resizable window, combine
 
 ## Current build
 
+**Stable 1.2.2** adds compact, scrollable quest-chain panels with clear **You / party member** positions and **2 steps ahead**, **1 step behind**, or **Same point** comparisons. Corrected Forever chain links and titles include Arugal's Folly and its added step; chapter quests and parallel prerequisites remain grouped without inventing a linear order.
+
+Hold **Shift** over a quest, then move into the panel while holding the modifier to scroll. Under **Quest-chain hover**, choose Shift/Ctrl/Alt/Always/Off and **Docked to pane (default)** or **Tooltip area**. Tooltip area follows the normal tooltip anchor, including Edit Mode placement. Player headings and full quest titles wrap within a panel capped at 300 UI pixels wide. The separate window and both tracker companions use the same host feature.
+
+Shared-log and shareable-offer links show **You: 2 steps ahead/behind** beneath each quest, calculated separately for every recipient. Their chain hovers compare your current log with the named sender's snapshot, including senders outside your party. Select quests and Open shareable lists support the same configured chain hover. Missing or unreadable active progress is not guessed as ahead/behind.
+
+[Full 1.2.2 release notes](docs/RELEASE-1.2.2.txt)
+
 **1.2.1** adds missing-party-member names to the quest-sharing list, improves gamepad compatibility, fixes combat tracker handles, and retrieves existing shared objective counts through native progress queries. Status lines update without clearing selections. Questie and Questline companions remain separate addons.
 
 Previous **1.2.0** changes:
@@ -31,7 +39,7 @@ QuestieDB is optional and supplies fallback quest names and zones; native inform
 
 This release uses the existing `SimplyPartyQuestsDB` settings. Earlier alpha settings stay in their separate `SimplyPartyQuestsAlphaDB` table and are not imported or overwritten. Install one version at a time in the `SimplyPartyQuests` folder.
 
-[Compatibility audit](docs/QUESTIE-COMPATIBILITY.md) · [Live test observations](docs/QUESTIE-LIVE-TESTS.md) · [Release notes](docs/RELEASE-1.2.0.txt)
+[Compatibility audit](docs/QUESTIE-COMPATIBILITY.md) · [Live test observations](docs/QUESTIE-LIVE-TESTS.md) · [Release notes](docs/RELEASE-1.2.2.txt)
 
 ## Quest offers
 

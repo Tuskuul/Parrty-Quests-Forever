@@ -91,6 +91,8 @@ function A:NormalizeSavedSettings()
     end
     if db.displayMode~="blizzard" and db.displayMode~="window" then db.displayMode="blizzard" end
     if db.trackerSide~="right" then db.trackerSide="left" end
+    if db.questChainModifier~="CTRL" and db.questChainModifier~="ALT" and db.questChainModifier~="ALWAYS" and db.questChainModifier~="OFF" then db.questChainModifier="SHIFT" end
+    if db.questChainPosition~="tooltip" then db.questChainPosition="pane" end
     if db.defaultTrackerLayout~="tabs" and db.defaultTrackerLayout~="sidebar" then db.defaultTrackerLayout="tabs" end
     if db.trackerTab~="party" then db.trackerTab="objectives" end
     local function number(value,default,min,max)

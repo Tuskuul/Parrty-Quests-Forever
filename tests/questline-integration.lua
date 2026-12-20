@@ -102,7 +102,7 @@ native.Header=widget();native.Header.MinimizeButton=widget()
 
 local root='.'
 local A={}
-for _,name in ipairs({'Core.lua','QuestieCompatibility.lua','TrackerIntegration.lua','PartyControls.lua','Settings.lua','TrackerTabs.lua','QuestieDock.lua','PluginAPI.lua'}) do
+for _,name in ipairs({'Core.lua','QuestChains.lua','QuestieCompatibility.lua','TrackerIntegration.lua','PartyControls.lua','Settings.lua','TrackerTabs.lua','QuestieDock.lua','PluginAPI.lua'}) do
  assert(loadfile(root..'/'..name))('SimplyPartyQuests',A)
 end
 SlashCmdList={}

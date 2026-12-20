@@ -128,6 +128,31 @@ assert(f.selected==selectedBefore and f.selected[101],'recolor reset selection')
 assert(f.rows[1].caption.text:find('|cffe0d9ccAlpha|r',1,true),'open selector did not recolor')
 assert(A.sharedQuestLogWindow.rows[1].label.text:find('|cffe0d9ccAlpha|r',1,true),'open snapshot did not recolor')
 
+-- Both shared snapshots and the selection/offer list bind the actual quest rows.
+local binds={}
+function A:BindQuestChainHover(row,id,guid,pane,snapshot)
+ row.chainQuestID=id;row.chainSnapshot=snapshot;binds[#binds+1]={id=id,snapshot=snapshot}
+end
+function A:SharedQuestChainComparison(id) return id==101 and {state='ahead',label='2 steps ahead'} or nil end
+local snapshot={quests=own,owner='External-Realm',created=0}
+A:ShowSharedQuestLog('chain',snapshot)
+local shared=A.sharedQuestLogWindow.rows[1]
+assert(shared.chainQuestID==101 and shared.chainSnapshot==snapshot)
+assert(shared.chainStatus.text:find('You: 2 steps ahead',1,true))
+local enter=shared.scripts.OnEnter
+A:ShowSharedQuestLog('chain',snapshot)
+assert(shared.scripts.OnEnter==enter,'redraw replaced existing hover hooks')
+A:ShowQuestShareSelection()
+assert(f.rows[1].chainQuestID==101 and not f.rows[1].chainSnapshot)
+local pickerEnter=f.rows[1].scripts.OnEnter
+A:ShowQuestShareSelection()
+assert(f.rows[1].scripts.OnEnter==pickerEnter,'picker redraw replaced hover hooks')
+function A:QuestOfferStatus() return 'Ready' end
+function A:CheckQuestOfferEligibility() return true end
+A:ShowSharedQuestLog('offer-chain',{quests=own,owner='External-Realm',created=0,offer=true})
+assert(shared.chainSnapshot.offer and shared.chainStatus.text:find('You: 2 steps ahead',1,true))
+A.BindQuestChainHover=nil;A.SharedQuestChainComparison=nil
+
 A.sharedQuestLogWindow:Hide();f:Hide()
 C_PlayerInfo=nil;GetDifficultyColor=nil
 local sends,shown={},{}

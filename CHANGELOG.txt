@@ -1,3 +1,62 @@
+Party Quests Forever 1.2.2
+
+Quest chains and party positions
+- Hold Shift over a quest to see its chain, your active quests and each party member's known position. Available in the Party Quests pane, separate window, Questie and Questline companion views.
+- Player headings show clear quest titles and colored comparisons such as 2 steps ahead, 1 step behind or Same point. Repeated quest names include IDs and objective details to distinguish their steps.
+- Longer chains use a compact scrollable panel with larger text, spacing, mouse-wheel support and a scrollbar. Hold the configured modifier while moving into the panel to scroll; normal updates preserve your scroll position.
+- Docked to pane is the default. Settings also offer Tooltip area, which follows the normal tooltip anchor and its Edit Mode location. Modifier choices are Shift (default), Ctrl, Alt, Always and Off.
+
+Shared logs and quest offers
+- Shared quest logs and shareable-offer links show your own ahead/behind comparison beneath each quest. Each recipient calculates their own position against the shared quest.
+- Chain hover also works in shared logs, received offers and the Select quests / Open shareable lists. The sender is named and their snapshot is kept separate from your current party data, including when they are outside your party.
+
+Chain data and accuracy
+- Applied corrected QuestieDB Forever progression links and quest names, including Arugal's Folly and its Forever-added step.
+- Explicit chain links take priority over unrelated side unlocks. Chapter quests and parallel prerequisites stay together without being presented as a false linear sequence.
+- Missing, unreadable or offline cached progress is not guessed as ahead/behind, and absence does not imply completed history.
+
+Promotes the tested 1.2.2 beta series to full release. Existing settings and the SimplyPartyQuests installation folder are preserved. Questie and Questline companion addons remain separate installs.
+For WoW Forever 1.60.1 (interface 16001).
+
+Party Quests Forever 1.2.2-beta6
+
+Shared quest-log and shareable-offer links now show a compact viewer-relative chain comparison beneath each quest: You: 2 steps ahead, You: 1 step behind, or Same point.
+The configured chain-hover modifier also works in shared logs, received quest offers, and the Select quests / Open shareable lists. Shared hovers compare your current log with the named owner's published snapshot, including owners outside your party. Each recipient calculates their own comparison; snapshots remain snapshots, and selected/offer links expose only their selected quests.
+Missing or unreadable active progress is not guessed as ahead/behind. Existing compact, scrollable chain display and placement options apply. Quest sharing permissions and acceptance rules are unchanged.
+
+Party Quests Forever 1.2.2-beta5
+
+Party members now show a colored comparison beside their names: 2 steps ahead, 1 step behind, or Same point, relative to your furthest known active chain step.
+Corrected the quest-chain import to apply QuestieDB's generated-base, trace and authored Forever progression corrections independently of quest-acceptance restrictions. This restores chains such as Arugal's Folly, including its Forever-added step, and adds corrected quest names.
+Parallel prerequisites/parts use their progression stage rather than quest-ID order. Missing active player state or offline cached logs are not guessed as ahead/behind. Scrolling, compact width and placement settings remain unchanged.
+
+Party Quests Forever 1.2.2-beta4
+
+Quest-chain panels now use clear player headings, indented quest titles, larger text and more spacing, without repeating Active quest on every line.
+Long chains and multiple active quests can be read in a fixed-height scroll panel with a scrollbar and mouse-wheel support. No display-only step limit or more-linked-quests condensation hides the remaining retained entries.
+Keep the configured modifier held and move into the panel to scroll. It stays open while you read, preserves scrolling through updates, and closes when you release the modifier or leave both hover areas. Always mode closes after leaving the panel/source.
+Branched quests and chapter parts now appear in dependency order. Pane docking remains the default; the optional native tooltip-area anchor is unchanged. Width remains capped at 300 UI pixels.
+
+Party Quests Forever 1.2.2-beta3
+
+Chain tooltips now show each player's actual quest title beside their name and step, rather than a bare list of quest IDs. Repeated titles also include the ID and a short objective; the background is darker for readability over other windows.
+Quests sharing an introductory prerequisite no longer pull unrelated quest chains into the tooltip. Parent/part quests such as Green Hills chapters stay together, including when hovering an individual chapter.
+The tooltip stays narrow, adapts to party size and available height, and retains the existing modifier and pane/tooltip-area settings.
+
+Party Quests Forever 1.2.2-beta2
+
+Quest-chain tooltips now compare You and every party member at the top, showing each known active step regardless of whose quest is hovered. Colored player labels also appear beside their steps.
+Explicit chain links now take priority over prerequisite-only side quests, keeping chains in order instead of mixing in other quests unlocked along the way. This applies to all quest chains.
+Multiple active steps remain visible, and missing chain data does not invent a step count or completed history. The compact pane/default tooltip placement options are unchanged.
+
+Party Quests Forever 1.2.2-beta1
+
+Added quest-chain hover tooltips to the Party Quests pane and separate window, including Questie and Questline companion views.
+Default: hold Shift while hovering a quest; the compact tooltip docks beside the pane. Settings can select Ctrl, Alt, Always or Off.
+An optional Tooltip area position uses the game's normal tooltip anchor and follows its location in Edit Mode.
+The hovered step is highlighted; known party log positions are shown. Repeated quest titles include IDs and a short objective.
+Branches are displayed as related prerequisites/follow-ups rather than a false numbered sequence. Long chains are condensed around the hovered step to fit the screen. Earlier completion is not assumed, and incomplete or uncertain bundled metadata is not treated as a verified link.
+
 Party Quests Forever 1.2.1
 
 Quest sharing now shows a compact Missing line naming party members who do not have each quest in their current synced logs. Hover for full names; updates preserve your selections.

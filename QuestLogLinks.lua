@@ -382,6 +382,9 @@ function A:ShowSharedQuestLog(token,snapshot,message)
             b.art=b:CreateTexture(nil,"BACKGROUND");b.art:SetAllPoints(b);b.art:SetColorTexture(0.35,0.20,0.06,0.08)
             b.icon=b:CreateTexture(nil,"ARTWORK");b.icon:SetTexture("Interface\\GossipFrame\\AvailableQuestIcon");b.icon:SetSize(18,18)
             b.icon:SetPoint("TOPLEFT",4,-5)
+            b.chainStatus=b:CreateFontString(nil,"ARTWORK","GameFontHighlightSmall")
+            b.chainStatus:SetJustifyH("LEFT");b.chainStatus:SetWidth(450)
+            A:StyleQuestDialogText(b.chainStatus,"body")
             b.reason=b:CreateFontString(nil,"ARTWORK","GameFontHighlightSmall")
             b.reason:SetJustifyH("LEFT");b.reason:SetJustifyV("TOP");b.reason:SetWidth(450)
             b.reason:SetPoint("TOPLEFT",b.label,"BOTTOMLEFT",0,-4)
@@ -392,6 +395,13 @@ function A:ShowSharedQuestLog(token,snapshot,message)
             b:SetScript("OnClick",function()
                 if b.questID then f.expanded[b.questID]=f.expanded[b.questID]==false;A:ShowSharedQuestLog(token,snapshot) end
             end)
+            b:SetScript("OnEnter",function(button)
+                if button.hoverReason and GameTooltip then
+                    GameTooltip:SetOwner(button,"ANCHOR_RIGHT");GameTooltip:SetText("Quest requirements")
+                    GameTooltip:AddLine(A:DisplayText(button.hoverReason),1,1,1,true);GameTooltip:Show()
+                end
+            end)
+            b:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
             f.rows[used]=b
         end
         -- Refresh closures and row identity as pooled rows move between snapshots.
@@ -406,20 +416,24 @@ function A:ShowSharedQuestLog(token,snapshot,message)
         b.label:ClearAllPoints();b.label:SetPoint("TOPLEFT",offerRow and 30 or 6,-4)
         b.label:SetWidth(offerRow and 450 or 476)
         b.divider:SetShown(offerRow==true)
-        b:SetScript("OnEnter",reason and function(button)
-            if GameTooltip then
-                GameTooltip:SetOwner(button,"ANCHOR_RIGHT");GameTooltip:SetText("Quest requirements")
-                GameTooltip:AddLine(A:DisplayText(reason),1,1,1,true);GameTooltip:Show()
-            end
-        end or nil)
-        b:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
+        b.hoverReason=reason
+        if A.BindQuestChainHover then A:BindQuestChainHover(b,id,nil,f,snapshot) end
+        local comparison=id and A.SharedQuestChainComparison and A:SharedQuestChainComparison(id)
+        local chainHeight=0
+        b.chainStatus:ClearAllPoints();b.chainStatus:SetPoint("TOPLEFT",b.label,"BOTTOMLEFT",0,-4)
+        if comparison then
+            local tint=comparison.state=="ahead" and "|cff80ff80" or comparison.state=="behind" and "|cffffbf60" or "|cffdddddd"
+            b.chainStatus:SetText(tint.."You: "..comparison.label.."|r");b.chainStatus:Show()
+            chainHeight=b.chainStatus:GetStringHeight()+4
+        else b.chainStatus:SetText("");b.chainStatus:Hide() end
+        b.reason:ClearAllPoints();b.reason:SetPoint("TOPLEFT",b.label,"BOTTOMLEFT",0,-4-chainHeight)
         A:StyleQuestDialogText(b.label,ineligible and "muted" or (complete and "ready" or (heading and "heading" or "body")),heading)
         b.label:SetText(label);b.art:SetShown(heading and not offerRow);b:EnableMouse(id~=nil)
         local reasonHeight=0
         if offerRow and ineligible and reason then
             b.reason:SetText(safe(reason));b.reason:Show();reasonHeight=b.reason:GetStringHeight()+4
         else b.reason:SetText("");b.reason:Hide() end
-        local h=math.max(heading and 26 or 18,b.label:GetStringHeight()+reasonHeight+8)
+        local h=math.max(heading and 26 or 18,b.label:GetStringHeight()+reasonHeight+chainHeight+8)
         b:ClearAllPoints();b:SetPoint("TOPLEFT",0,-y);b:SetSize(490,h);b:Show();y=y+h+3
     end
     if snapshot and snapshot.quests then
