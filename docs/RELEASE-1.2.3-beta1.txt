@@ -1,0 +1,6 @@
+Party Quests Forever 1.2.3-beta1
+
+- Fixed quest-chain data appearing when holding Shift over bags or other unrelated UI while the Party Quests tab is open.
+- Chain panels now require actual mouse focus on the quest row instead of a geometric hit behind another window. Missing mouse-leave events and redraws cannot reactivate an old quest hover.
+- The scrolling grace period applies only to an already-open panel. Stationary modifier presses over a quest and scrolling through panel/scrollbar children remain supported.
+- Applies to the default tracker, separate window, Questie and Questline companion views, and shared-log / quest-offer hovers. Existing modifier and placement settings are preserved.

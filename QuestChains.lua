@@ -298,6 +298,35 @@ function A:QuestChainTooltipEntries(chain,hovered,snapshot)
     end
     return entries
 end
+-- Mouse geometry also matches rows covered by bags or other windows. Only
+-- actual input focus may start a hover or retain an interactive chain panel.
+function A:QuestChainHasMouseFocus(region)
+    if not region then return false end
+    local focus
+    if type(GetMouseFoci)=="function" then
+        local ok,regions=pcall(GetMouseFoci)
+        if not ok or self.secret(regions) or type(regions)~="table" then return false end
+        if self.readable and not self.readable(regions) then return false end
+        focus=regions[1]
+    elseif type(GetMouseFocus)=="function" then
+        local ok,current=pcall(GetMouseFocus)
+        if not ok then return false end
+        focus=current
+    else
+        local ok,over=pcall(function() return region:IsMouseMotionFocus() end)
+        return ok and not self.secret(over) and over==true
+    end
+    -- Include the panel's scroll frame and scrollbar children. Do not inspect
+    -- forbidden/secret foreign frame ancestry beyond guarded read-only calls.
+    for _=1,32 do
+        if self.secret(focus) or (type(focus)~="table" and type(focus)~="userdata") then return false end
+        if focus==region then return true end
+        local ok,parent=pcall(function() return focus:GetParent() end)
+        if not ok or self.secret(parent) or parent==focus then return false end
+        focus=parent
+    end
+    return false
+end
 function A:HideQuestChainTooltip(row)
     if self.chainHover and (not row or self.chainHover.row==row) then self.chainHover=nil end
     if self.chainTooltip and not self.chainHover then self.chainTooltip:Hide() end
@@ -319,7 +348,7 @@ end
 function A:BindQuestChainHover(row,id,guid,pane,snapshot)
     if self.chainHover and self.chainHover.row==row and (self.chainHover.id~=id or self.chainHover.guid~=guid or self.chainHover.snapshot~=snapshot) then self:HideQuestChainTooltip(row) end
     row.chainQuestID=id;row.chainOwnerGuid=guid;row.chainPane=pane;row.chainSnapshot=snapshot
-    if row.IsMouseOver and row:IsMouseOver() and row.IsVisible and row:IsVisible() and id then self:StartQuestChainHover(row) end
+    if row.IsVisible and row:IsVisible() and id and self:QuestChainHasMouseFocus(row) then self:StartQuestChainHover(row) end
     if row.chainHoverBound then return end
     row.chainHoverBound=true
     row:HookScript("OnEnter",function(r)
@@ -340,14 +369,22 @@ function A:UpdateQuestChainTooltip()
     local h=self.chainHover;local t=self.chainTooltip
     if not h then if t then t:Hide() end;return end
     if not h.row:IsVisible() or h.row.chainQuestID~=h.id or h.row.chainOwnerGuid~=h.guid or h.row.chainSnapshot~=h.snapshot then self:HideQuestChainTooltip();return end
+    local overRow=self:QuestChainHasMouseFocus(h.row)
+    local openPanel=t and t:IsVisible() and t.context==h
+    local overPanel=openPanel and self:QuestChainHasMouseFocus(t)
+    -- A lost OnLeave or pooled-row redraw must not arm a tooltip elsewhere.
+    -- The crossing grace applies only to a panel that was already open.
+    if not overRow and not openPanel then self:HideQuestChainTooltip();return end
     if not self:QuestChainKeyDown() then
-        if h.leftSource then self:HideQuestChainTooltip() elseif t then t:Hide() end
+        if not overRow then self:HideQuestChainTooltip() elseif t then t:Hide() end
         return
     end
-    if h.leftSource then
-        if t and t.IsMouseOver and t:IsMouseOver() then h.leaveAt=nil
-        elseif h.leaveAt and GetTime()>=h.leaveAt then self:HideQuestChainTooltip();return
-        elseif not h.leaveAt then h.leaveAt=GetTime()+1.0 end
+    if overRow then h.leftSource=nil;h.leaveAt=nil
+    elseif overPanel then h.leftSource=true;h.leaveAt=nil
+    else
+        h.leftSource=true
+        h.leaveAt=h.leaveAt or (GetTime()+1.0)
+        if GetTime()>=h.leaveAt then self:HideQuestChainTooltip();return end
     end
     if not t then
         t=CreateFrame("Frame",nil,UIParent,"BackdropTemplate");self.chainTooltip=t;t.lines={}

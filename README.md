@@ -9,6 +9,8 @@ Choose a Blizzard-styled tracker sidebar or a separate resizable window, combine
 
 ## Current build
 
+**Beta 1.2.3-beta1** fixes quest-chain popups appearing while using Shift over bags or other UI. Hovers now follow actual mouse focus; an old quest row or a row behind another window cannot open the panel. The stable release remains 1.2.2.
+
 **Stable 1.2.2** adds compact, scrollable quest-chain panels with clear **You / party member** positions and **2 steps ahead**, **1 step behind**, or **Same point** comparisons. Corrected Forever chain links and titles include Arugal's Folly and its added step; chapter quests and parallel prerequisites remain grouped without inventing a linear order.
 
 Hold **Shift** over a quest, then move into the panel while holding the modifier to scroll. Under **Quest-chain hover**, choose Shift/Ctrl/Alt/Always/Off and **Docked to pane (default)** or **Tooltip area**. Tooltip area follows the normal tooltip anchor, including Edit Mode placement. Player headings and full quest titles wrap within a panel capped at 300 UI pixels wide. The separate window and both tracker companions use the same host feature.

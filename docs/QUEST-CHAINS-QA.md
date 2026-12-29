@@ -1,3 +1,9 @@
+# Hover-focus correction (1.2.3-beta1)
+
+User reported Shift used for bag actions opening quest data away from quests. The regression reproduces a missing OnLeave after an unmodified hover, followed by Shift over a bag item; it fails before the fix and passes after it. Further cases cover covered-row rebinding, release/repress away from the source, hidden-panel geometry, stationary modifier activation, scroll-frame/scrollbar descendants, Ctrl/Alt/Always modes, missing/error/forbidden focus reads and older focus APIs. Panel-transfer grace is limited to a panel already visible for the same hover context.
+
+Only PQF-owned hover state and read-only focus queries change. Both companion views and shared-log rows use the host helper. Full offline regression and package checks pass; in-game bag/tooltip overlap validation remains pending.
+
 # Stable 1.2.2 promotion
 
 The user reported the current beta working well and requested full-release promotion on December 19, 2026. The release retains beta6 behavior, updating release metadata and consolidating the notes below. The beta records are historical and describe their respective implementation stages.

@@ -1,10 +1,19 @@
 local frames={}
 local now=0
+local mouseFoci={}
+GetMouseFoci=function() return mouseFoci end
+local function mouseScript(key,callback)
+ return function(self,...)
+  if key=='OnEnter' then mouseFoci={self}
+  elseif key=='OnLeave' and mouseFoci[1]==self then mouseFoci={} end
+  return callback(self,...)
+ end
+end
 GetTime=function() return now end
 local function frame(parent)
  local f={parent=parent,scripts={},visible=true,width=300,height=400,left=1500,right=1800}
- function f:SetScript(k,v) self.scripts[k]=v end
- function f:HookScript(k,v) local old=self.scripts[k];self.scripts[k]=function(...) if old then old(...) end;v(...) end end
+ function f:SetScript(k,v) self.scripts[k]=v and mouseScript(k,v) end
+ function f:HookScript(k,v) local old=self.scripts[k];self.scripts[k]=mouseScript(k,function(...) if old then old(...) end;v(...) end) end
  function f:IsVisible() return self.visible end
  function f:Show() self.visible=true end
  function f:Hide() self.visible=false end
@@ -223,6 +232,59 @@ assert(publisher,'publisher missing from shared hover')
 row:Show();A:BindQuestChainHover(row,2,nil,pane,snapshot);row.scripts.OnEnter(row)
 assert(A.chainHover.snapshot==snapshot)
 local another={owner='Someone else',quests={[2]={}}}
-A:BindQuestChainHover(row,2,nil,pane,another);assert(not A.chainHover,'old publisher context survived pooled row reuse')
+A:BindQuestChainHover(row,2,nil,pane,another);assert(not A.chainHover or A.chainHover.snapshot==another,'old publisher context survived pooled row reuse')
 row.scripts.OnEnter(row);assert(A.chainHover.snapshot==another)
 print('PASS: recipient-relative shared badges, external snapshot owner/holders, unknown/unreadable guards, no source mutation and pooled snapshot identity')
+
+-- Bag overlap and missing OnLeave must never reactivate stale quest data.
+A:HideQuestChainTooltip();row:Show();A.db.questChainModifier='SHIFT';shift=false
+A:BindQuestChainHover(row,2,nil,pane);row.scripts.OnEnter(row)
+assert(A.chainHover and not t.visible,'unmodified row hover should wait for Shift')
+local bagItem=frame(UIParent);mouseFoci={bagItem};row.mouseOver=true
+shift=true;A:UpdateQuestChainTooltip()
+assert(not A.chainHover and not t.visible,'Shift over bags activated stale quest without OnLeave')
+A:BindQuestChainHover(row,2,nil,pane)
+assert(not A.chainHover,'redraw geometrically hovered a covered quest row')
+-- Releasing then pressing modifiers over a bag never revives an old panel.
+mouseFoci={row};row.scripts.OnEnter(row);assert(t.visible)
+shift=false;A:UpdateQuestChainTooltip();assert(not t.visible)
+mouseFoci={bagItem};shift=true;A:UpdateQuestChainTooltip()
+assert(not A.chainHover and not t.visible)
+-- A hidden tooltip's rectangle cannot keep stale state alive.
+mouseFoci={row};shift=false;row.scripts.OnEnter(row);t.mouseOver=true
+mouseFoci={bagItem};shift=true;A:UpdateQuestChainTooltip()
+assert(not A.chainHover and not t.visible,'hidden tooltip retained unrelated cursor focus')
+t.mouseOver=false
+-- True focus still opens after a stationary modifier press and covers children.
+shift=false;mouseFoci={row};row.scripts.OnEnter(row)
+shift=true;A:UpdateQuestChainTooltip();assert(t.visible)
+local scrollThumb=frame(t.scroll);mouseFoci={scrollThumb};row.scripts.OnLeave(row)
+now=now+2;A:UpdateQuestChainTooltip();assert(t.visible,'scrollbar child focus did not retain open chain')
+shift=false;A:UpdateQuestChainTooltip();assert(not A.chainHover and not t.visible)
+-- Non-Shift modes obey the same current-focus requirement.
+for _,mode in ipairs({'CTRL','ALT','ALWAYS'}) do
+ A.db.questChainModifier=mode;ctrl=false;alt=false;mouseFoci={row};row.scripts.OnEnter(row)
+ mouseFoci={bagItem};ctrl=true;alt=true;now=now+2;A:UpdateQuestChainTooltip()
+ if A.chainHover then now=now+2;A:UpdateQuestChainTooltip() end
+ assert(not A.chainHover and not t.visible,'unrelated focus retained '..mode..' panel')
+end
+print('PASS: missed leave, covered rows, hidden panel, unrelated modifier activation, stationary hover and scrollbar-child focus')
+
+-- Missing/forbidden focus information fails closed; older focus APIs work.
+local currentFoci=GetMouseFoci
+GetMouseFoci=function() error('focus temporarily unavailable') end
+assert(not A:QuestChainHasMouseFocus(row),'failed focus query guessed a hover')
+GetMouseFoci=function() return {} end
+assert(not A:QuestChainHasMouseFocus(row),'empty focus guessed a hover')
+local forbidden=frame();function forbidden:GetParent() error('forbidden frame') end
+GetMouseFoci=function() return {forbidden} end
+assert(not A:QuestChainHasMouseFocus(row),'forbidden focus parent escaped guard')
+GetMouseFoci=nil;GetMouseFocus=function() return row end
+assert(A:QuestChainHasMouseFocus(row),'legacy focus API could not identify row')
+GetMouseFocus=nil
+function row:IsMouseMotionFocus() return true end
+assert(A:QuestChainHasMouseFocus(row),'motion-focus fallback could not identify row')
+function row:IsMouseMotionFocus() return false end
+row.mouseOver=true
+assert(not A:QuestChainHasMouseFocus(row),'geometric hit overrode motion focus')
+GetMouseFoci=currentFoci
