@@ -1,0 +1,5 @@
+Party Questline Forever 0.1.1-beta1
+
+Compatibility package for Party Quests Forever 1.2.3-beta1.
+Update the main PQF addon to 1.2.3-beta1 or later for the quest-chain mouse-focus fix: holding Shift over bags or unrelated UI no longer activates stale quest data. The companion uses the host's hover code.
+Retains the tested Questline tab, combat, theme, size/scale and view-restoration behaviour. Questline 1.1.17 is the integration fixture target; live validation of the latest package remains pending.
